@@ -2,8 +2,7 @@
 
 import { useState } from "react";
 import Image from "next/image";
-import ReactMarkdown from "react-markdown";
-import remarkGfm from "remark-gfm";
+import { ReadingAnswer } from "@/components/reading-answer";
 import { Card } from "@/components/ui/card";
 import { TarotCardsDisplay } from "@/components/tarot-cards-display";
 import { EmailReadingForm } from "@/components/email-reading-form";
@@ -125,11 +124,7 @@ export function PublicReadingContent({
           <h2 className="mb-4 text-xl sm:text-2xl font-semibold text-white">
             {t.common.yourReading}
           </h2>
-          <div className="prose prose-invert max-w-none text-[#e5e7eb]">
-            <ReactMarkdown remarkPlugins={[remarkGfm]}>
-              {reading.predictionText}
-            </ReactMarkdown>
-          </div>
+          <ReadingAnswer text={reading.predictionText} locale={locale} />
         </Card>
 
         <div className="w-full">

@@ -16,6 +16,10 @@ const nextConfig: NextConfig = {
     // Allow base64 images (data URLs work without configuration)
     unoptimized: false,
   },
+  outputFileTracingIncludes: {
+    "/api/readings/\\[id\\]/stream": ["./public/agents/*.md"],
+    "/api/qr/\\[token\\]": ["./public/agents/*.md"],
+  },
   // Exclude large files from serverless function tracing
   outputFileTracingExcludes: {
     "*": [

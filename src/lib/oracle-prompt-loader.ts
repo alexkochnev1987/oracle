@@ -110,12 +110,10 @@ export function renderPrompt(template: string, vars: OraclePromptVars): string {
     );
   }
 
-  // Process variable substitutions
-  // Matches {{variableName}}
-  Object.entries(vars).forEach(([key, value]) => {
-    const placeholder = `{{${key}}}`;
-    result = result.replaceAll(placeholder, value ?? "");
-  });
+  // Substitute once: dollar signs and template-like text in a question stay literal.
+  result = result.replace(/{{(\w+)}}/g, (match, key: string) =>
+    Object.hasOwn(vars, key) ? (vars[key as keyof OraclePromptVars] ?? "") : match
+  );
 
   return result.trim();
 }
