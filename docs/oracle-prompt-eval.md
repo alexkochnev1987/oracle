@@ -47,3 +47,22 @@ Cards: Hermit / Hanged Man / Temperance; Mechanical Prophet. Punctuation as rend
 > Первой картой является Отшельник, который указывает на необходимость самоанализа и понимания своих целей. Это может относиться к проекту, который требует внимания, но не обязательно означает, что нужно отодвигать его на второй план. Повешенный вносит элемент сомнения: сосредоточение на учебе может не принести желаемых результатов, если не будет применено на практике. Умеренность, представляющая баланс, подсказывает, что возможно найти пространство для обоих действий; однако выделение приоритета проекту может помочь избежать затягивания процесса.
 
 For the next iteration, adjust only grounding: if a card suggests a pause, name what that pause would reveal for the actual choice rather than forcing it to justify the verdict. The opener, voices, output delimiter and safety wording stay unchanged.
+
+## Stop decision: ten experimental variants
+
+These are exploratory variants, not ten full blind rounds. Each successor changes one block relative to the version it branches from. After a failed experiment, branch from the best working direction rather than accumulating rules.
+
+| Variant | Changed | Result |
+| --- | --- | --- |
+| 1 | Grounding | Both rehearsal spreads recommended drawing. |
+| 2 | Opening | Rehearsal and drawing separated; confident promises persisted. |
+| 3 | Opening again | Same useful rehearsal contrast with softer claims; Python contrast and humor not convincing. Kept only as an experimental direction. |
+| 4 | Details | No reliable reduction in filler; playful choice became evasive. Rejected. |
+| 5 | Grounding: concrete mapping | Python still recommended release twice; humor still over-explained. |
+| 6 | Grounding: treat pause seriously | Python contrast improved (release vs study), but both rehearsal spreads again chose drawing. |
+| 7 | Grounding: direct vs invented support | Neither contrast was strong enough. |
+| 8 | Grounding: distinguish by a condition | Rehearsal suggested shared inspiration; Python remained generic and did not give a usable condition. |
+| 9 | Grounding: shorter rule | Both rehearsal spreads selected rehearsal, even the solitude/practice/completion spread. |
+| 10 | Grounding: hardest card to explain | Rehearsal split flipped the wrong way; Python contrast still defaulted to release. |
+
+No candidate passed both card-swap checks reliably. Do not select a winner from a lucky isolated output, consume the held-out questions, or ship a prompt change. The draft keeps the test harness and the most useful experimental direction. If experimentation resumes, use a different hypothesis rather than another wording tweak: separately derive a compact, structured reading plan (lead card, possible event, limiting card or condition), inspect it, and check whether rendering preserves that plan. No production model or extra call is proposed in this draft.
