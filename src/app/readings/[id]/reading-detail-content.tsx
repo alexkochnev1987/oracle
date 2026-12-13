@@ -1,7 +1,6 @@
 "use client";
 
-import ReactMarkdown from "react-markdown";
-import remarkGfm from "remark-gfm";
+import { ReadingAnswer } from "@/components/reading-answer";
 import { Navbar } from "@/components/navbar";
 import { Card } from "@/components/ui/card";
 import { QRCodeDisplay } from "@/components/qr-code-display";
@@ -103,11 +102,7 @@ export function ReadingDetailContent({ reading }: ReadingDetailContentProps) {
           <h2 className="mb-4 text-xl sm:text-2xl font-semibold text-white">
             {t.common.yourReading}
           </h2>
-          <div className="prose prose-invert max-w-none text-[#e5e7eb]">
-            <ReactMarkdown remarkPlugins={[remarkGfm]}>
-              {reading.predictionText}
-            </ReactMarkdown>
-          </div>
+          <ReadingAnswer text={reading.predictionText} locale={locale} />
         </Card>
 
         {reading.shareToken && (

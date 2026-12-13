@@ -2,8 +2,7 @@
 
 import { useEffect, useState, useRef } from "react";
 import Link from "next/link";
-import ReactMarkdown from "react-markdown";
-import remarkGfm from "remark-gfm";
+import { ReadingAnswer } from "@/components/reading-answer";
 import {
   Sheet,
   SheetContent,
@@ -172,6 +171,7 @@ export function StreamingReadingModal({
         setStreamingText(accumulatedText);
       }
 
+      setStreamingText(accumulatedText + decoder.decode());
       setIsStreaming(false);
       setStage("completed");
     } catch (error) {
@@ -264,25 +264,14 @@ export function StreamingReadingModal({
                 {streamError ? (
                   <div className="text-red-400 text-center">{streamError}</div>
                 ) : (
-                  <div className="prose prose-invert max-w-none text-[#e5e7eb]">
-                    <ReactMarkdown remarkPlugins={[remarkGfm]}>
-                      {streamingText}
-                    </ReactMarkdown>
-                    {isStreaming && (
-                      <span className="inline-block w-2 h-5 bg-[rgba(100,200,255,0.8)] animate-pulse ml-1" />
-                    )}
-                  </div>
+                  <ReadingAnswer text={streamingText} locale={locale} streaming={isStreaming} />
                 )}
               </div>
             )}
 
             {stage === "completed" && (
               <div className="space-y-6">
-                <div className="prose prose-invert max-w-none text-[#e5e7eb]">
-                  <ReactMarkdown remarkPlugins={[remarkGfm]}>
-                    {streamingText}
-                  </ReactMarkdown>
-                </div>
+                <ReadingAnswer text={streamingText} locale={locale} />
                 <SheetFooter className="mt-6 gap-3 sm:gap-0">
                   {readingId ? (
                     <Link
