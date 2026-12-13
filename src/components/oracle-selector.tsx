@@ -1,14 +1,14 @@
 "use client";
 
 import { Locale } from "@/lib/i18n";
-import { TarotReader } from "@/lib/tarot-readers";
+import { type TarotReader, type TarotReaderId } from "@/lib/tarot-readers";
 import { cn } from "@/lib/utils";
 import Image from "next/image";
 
 interface OracleSelectorProps {
   oracles: TarotReader[];
   selectedId?: string;
-  onSelect: (id: string) => void;
+  onSelect: (id: TarotReaderId) => void;
   locale: Locale;
 }
 

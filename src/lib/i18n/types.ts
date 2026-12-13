@@ -42,9 +42,16 @@ export type Translations = {
     suitSwords: string;
     suitWands: string;
     uploadCardsPhoto: string;
+    generationTitle: string;
+    readingCost: string;
+    revealCard: string;
+    revealToGenerate: string;
+    retryReading: string;
+    newReading: string;
     createSpread: string;
     defaultQuestions: string[];
     errors: {
+      generationFailed: string;
       invalidDate: string;
       dateInFuture: string;
       uploadPhoto: string;

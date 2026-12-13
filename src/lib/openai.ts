@@ -197,7 +197,7 @@ export async function* createTarotReadingStream({
   question,
   tarotReaderId,
   locale,
-}: CreateReadingParams): AsyncGenerator<string, void, unknown> {
+}: CreateReadingParams, signal?: AbortSignal): AsyncGenerator<string, void, unknown> {
   // Step 1: Analyze image if provided and not already analyzed
   let imageAnalysisResult: string | null = providedImageAnalysisResult || null;
   if (userImageBase64 && !imageAnalysisResult) {
@@ -258,13 +258,16 @@ export async function* createTarotReadingStream({
     max_tokens: 1000,
     temperature: 0.8,
     stream: true,
-  });
+  }, { signal });
 
-  // Yield text chunks as they arrive
+  let finished = false;
   for await (const chunk of stream) {
-    const content = chunk.choices[0]?.delta?.content || "";
+    const choice = chunk.choices[0];
+    if (choice?.finish_reason === "stop") finished = true;
+    const content = choice?.delta?.content || "";
     if (content) {
       yield content;
     }
   }
+  if (signal && !finished) throw new Error("Oracle model did not complete the reading");
 }

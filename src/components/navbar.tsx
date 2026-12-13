@@ -26,7 +26,7 @@ import {
 } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
 
-export function Navbar() {
+export function Navbar({ creditBalance }: { creditBalance?: number } = {}) {
   const { data: session, status } = useSession();
   const [locale, setLocale] = useLocale();
   const t = getTranslations(locale);
@@ -79,13 +79,13 @@ export function Navbar() {
           </button>
 
           {/* Credits - Show when user is logged in */}
-          {mounted && status !== "loading" && session && (
+          {mounted && session && (
             <div className="flex items-center gap-1 sm:gap-1.5 text-white px-1.5 sm:px-2 flex-shrink-0">
               <User className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-[rgba(100,200,255,0.8)] flex-shrink-0" />
               <span className="text-xs sm:text-sm whitespace-nowrap">
                 <span className="hidden sm:inline">{t.nav.credits}: </span>
                 <span className="font-semibold text-[rgba(100,200,255,0.9)]">
-                  {session.user.credits ?? 0}
+                  {creditBalance ?? session.user.credits ?? 0}
                 </span>
               </span>
             </div>

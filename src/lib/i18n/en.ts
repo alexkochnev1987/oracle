@@ -43,6 +43,12 @@ export const en: Translations = {
     suitSwords: "Swords",
     suitWands: "Wands",
     uploadCardsPhoto: "Upload Cards Photo",
+    generationTitle: "Reading",
+    readingCost: "Cost: 1 credit after successful generation",
+    revealCard: "Reveal card",
+    revealToGenerate: "Reveal all three cards to start your reading automatically.",
+    retryReading: "Retry with the same cards",
+    newReading: "New spread",
     createSpread: "Create Spread",
     defaultQuestions: [
       "What awaits me in the new year?",
@@ -52,6 +58,7 @@ export const en: Translations = {
       "What will bring me happiness?",
     ],
     errors: {
+      generationFailed: "We couldn't confirm a result. Your question and cards are still here. Retrying won't charge you twice.",
       invalidDate: "Invalid date format",
       dateInFuture: "Date cannot be in the future",
       uploadPhoto: "Please upload a photo or skip this step",
