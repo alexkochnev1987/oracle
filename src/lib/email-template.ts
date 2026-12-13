@@ -3,6 +3,7 @@ import { ru, enUS } from "date-fns/locale";
 import { Locale, getTranslations } from "./i18n";
 import { TarotReaderId } from "./tarot-readers";
 import { getCardById } from "./tarot-cards";
+import { splitReadingAnswer } from "./reading-answer";
 
 interface ReadingData {
   question: string;
@@ -18,6 +19,8 @@ export function generateEmailHTML(
   locale: Locale = "ru"
 ): string {
   const t = getTranslations(locale);
+  const { answer, details } = splitReadingAnswer(reading.predictionText);
+  const predictionText = [answer, details].filter(Boolean).join("\n\n");
   const date =
     typeof reading.createdAt === "string"
       ? new Date(reading.createdAt)
@@ -120,7 +123,7 @@ export function generateEmailHTML(
                 ${t.common.yourReading}
               </h2>
               <div style="color: #e5e7eb; font-size: 16px; line-height: 1.8; white-space: pre-wrap; background: rgba(13, 13, 26, 0.5); padding: 20px; border-radius: 8px; border: 1px solid rgba(100, 200, 255, 0.2);">
-                ${reading.predictionText.replace(/\n/g, "<br>")}
+                ${predictionText.replace(/\n/g, "<br>")}
               </div>
             </td>
           </tr>
@@ -192,6 +195,8 @@ export function generateEmailText(
   const shareUrl = reading.shareUrl || "";
 
   const t = getTranslations(locale);
+  const { answer, details } = splitReadingAnswer(reading.predictionText);
+  const predictionText = [answer, details].filter(Boolean).join("\n\n");
   const reader = t.tarotReadersPrompts[reading.tarotReaderId as TarotReaderId];
   let text = `${t.common.yourReading}\n\n`;
   text += `${t.common.date} ${formattedDate}\n\n`;
@@ -212,7 +217,7 @@ export function generateEmailText(
     }
   }
 
-  text += `${t.common.yourReading}\n${reading.predictionText}\n\n`;
+  text += `${t.common.yourReading}\n${predictionText}\n\n`;
 
   if (shareUrl) {
     text += `${t.common.share} ${shareUrl}\n\n`;

@@ -43,3 +43,18 @@ test("keeps dollar signs and template-like text in the question literal", async 
   const prompt = await buildReadingPrompt({ question, locale: "ru" });
   assert.ok(prompt.includes(question));
 });
+
+test("email keeps both sections without exposing the internal delimiter", async () => {
+  const { generateEmailHTML, generateEmailText } = await import("./email-template");
+  const reading = {
+    question: "Кот или будильник?",
+    predictionText: "Кот.\n\n<!-- oracle:details -->\n\nОн уже проснулся.",
+    tarotReaderId: "alien-seer",
+    createdAt: new Date("2026-12-13T00:00:00Z"),
+  };
+  for (const body of [generateEmailHTML(reading), generateEmailText(reading)]) {
+    assert.match(body, /Кот\./);
+    assert.match(body, /Он уже проснулся\./);
+    assert.doesNotMatch(body, /oracle:details/);
+  }
+});
