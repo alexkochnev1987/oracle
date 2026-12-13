@@ -3,13 +3,11 @@
 import { auth } from "@/lib/auth";
 import Stripe from "stripe";
 
-if (!process.env.STRIPE_SECRET_KEY) {
-  throw new Error("STRIPE_SECRET_KEY is not set");
+function getStripe(): Stripe {
+  const key = process.env.STRIPE_SECRET_KEY;
+  if (!key) throw new Error("Stripe is not configured");
+  return new Stripe(key, { apiVersion: "2025-12-15.clover" });
 }
-
-const stripe = new Stripe(process.env.STRIPE_SECRET_KEY, {
-  apiVersion: "2025-12-15.clover",
-});
 
 /**
  * Create a Stripe checkout session for purchasing credits
@@ -42,7 +40,7 @@ export async function createCheckoutSession(credits: number = 10) {
       unitAmount = credits * 10;
     }
 
-    const checkoutSession = await stripe.checkout.sessions.create({
+    const checkoutSession = await getStripe().checkout.sessions.create({
       mode: "payment",
       payment_method_types: ["card"],
       line_items: [
@@ -98,7 +96,7 @@ export async function getCheckoutSession(sessionId: string) {
     }
 
     // Retrieve the checkout session from Stripe
-    const checkoutSession = await stripe.checkout.sessions.retrieve(sessionId);
+    const checkoutSession = await getStripe().checkout.sessions.retrieve(sessionId);
 
     // Verify that this session belongs to the current user
     if (checkoutSession.metadata?.userId !== userId) {
