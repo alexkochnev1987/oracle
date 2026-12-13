@@ -16,7 +16,10 @@ export async function GET() {
     }
 
     const readings = await prisma.reading.findMany({
-      where: { userId },
+      where: {
+        userId,
+        NOT: { id: { startsWith: "dash_" }, predictionText: "" },
+      },
       orderBy: { createdAt: "desc" },
       select: {
         id: true,

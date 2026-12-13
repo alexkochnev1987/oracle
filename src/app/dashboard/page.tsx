@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import { Navbar } from "@/components/navbar";
@@ -14,7 +14,7 @@ import { Input } from "@/components/ui/input";
 import { FormField } from "@/components/ui/form-field";
 import { getTranslations } from "@/lib/i18n";
 import { useLocale } from "@/hooks/use-locale";
-import { getAllTarotReaders } from "@/lib/tarot-readers";
+import { getAllTarotReaders, type TarotReaderId } from "@/lib/tarot-readers";
 import { type TarotCard, getRandomSpread } from "@/lib/tarot-cards";
 import { Sparkles } from "lucide-react";
 import { isUserAllowedForAI } from "@/lib/ai-whitelist";
@@ -25,17 +25,15 @@ import {
 } from "@/lib/date-validation";
 import { ErrorMessage } from "@/components/ui/error-message";
 import { CreditsWarning } from "@/components/credits-warning";
-import { LoadingPhrases } from "@/components/loading-phrases";
 import { StreamingReadingModal } from "@/components/streaming-reading-modal";
 import { Checkbox } from "@/components/ui/checkbox";
 import { PageContainer } from "@/components/page-container";
 
 export default function DashboardPage() {
-  const { data: session, status } = useSession();
+  const { data: session, status, update } = useSession();
   const router = useRouter();
   const [locale] = useLocale();
   const t = getTranslations(locale);
-  const [createReadingAttempted, setCreateReadingAttempted] = useState(false);
   const [userImage, setUserImage] = useState<string>("");
   const [skipPhoto, setSkipPhoto] = useState(true); // Default: skip photo
   const [skipDate, setSkipDate] = useState(true); // Default: skip date
@@ -52,11 +50,12 @@ export default function DashboardPage() {
     t.dashboard.questionPlaceholder
   );
   const tarotReaders = getAllTarotReaders(locale);
-  const [selectedReader, setSelectedReader] = useState<string>(() => {
+  const [selectedReader, setSelectedReader] = useState<TarotReaderId>(() => {
     const randomIndex = Math.floor(Math.random() * tarotReaders.length);
     return tarotReaders[randomIndex].id;
   });
-  const [isLoading, setIsLoading] = useState(false);
+  const [balance, setBalance] = useState<number>();
+  const autoStarted = useRef(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [createSpreadAttempted, setCreateSpreadAttempted] = useState(false);
   const [touched, setTouched] = useState({
@@ -65,15 +64,11 @@ export default function DashboardPage() {
     question: false,
   });
 
-  // Check if date and question are completed (date is optional if skipDate is true)
-  const dateAndQuestionCompleted =
-    (skipDate || birthDate.trim().length > 0) && question.trim().length > 0;
-
   // Check if user is in whitelist (unlimited credits)
   const isWhitelisted = session?.user?.email
     ? isUserAllowedForAI(session.user.email)
     : false;
-  const userCredits = session?.user?.credits ?? 0;
+  const userCredits = balance ?? session?.user?.credits ?? 0;
   const hasCredits = isWhitelisted || userCredits >= 1;
 
   // Handle photo upload
@@ -112,6 +107,7 @@ export default function DashboardPage() {
 
   // Reset form function
   const resetForm = () => {
+    autoStarted.current = false;
     setUserImage("");
     setSkipPhoto(true);
     setSkipDate(true);
@@ -124,7 +120,6 @@ export default function DashboardPage() {
     setQuestion(t.dashboard.questionPlaceholder);
     setErrors({});
     setCreateSpreadAttempted(false);
-    setCreateReadingAttempted(false);
     setTouched({ photo: false, birthDate: false, question: false });
   };
 
@@ -164,6 +159,8 @@ export default function DashboardPage() {
       return;
     }
 
+    if (!hasCredits) return;
+
     // Validation passed - create spread and lock fields
     setSpreadCreated(true);
     setRevealedCardsCount(0);
@@ -181,21 +178,6 @@ export default function DashboardPage() {
       invalidDate: t.dashboard.errors.invalidDate,
       dateInFuture: t.dashboard.errors.dateInFuture,
     });
-  };
-
-  // Validate cards based on mode
-  const validateCards = (): string | null => {
-    if (selectedCards.length !== 3) {
-      return t.dashboard.errors.selectCards;
-    }
-
-    if (cardSelectionMode === "random") {
-      if (revealedCardsCount !== 3) {
-        return t.dashboard.errors.revealCards;
-      }
-    }
-
-    return null;
   };
 
   // Helper function to update error for a field
@@ -286,18 +268,6 @@ export default function DashboardPage() {
       hasChanges = true;
     }
 
-    // Validate cards in real-time when spread is created
-    if (spreadCreated) {
-      const cardError = validateCards();
-      if (cardError && updatedErrors.cards !== cardError) {
-        updatedErrors.cards = cardError;
-        hasChanges = true;
-      } else if (!cardError && updatedErrors.cards) {
-        delete updatedErrors.cards;
-        hasChanges = true;
-      }
-    }
-
     if (hasChanges) {
       setErrors(updatedErrors);
     }
@@ -307,14 +277,23 @@ export default function DashboardPage() {
     skipDate,
     birthDate,
     question,
-    spreadCreated,
-    selectedCards.length,
-    revealedCardsCount,
-    cardSelectionMode,
     errors,
   ]);
 
-  if (status === "loading") {
+  const cardsReady = selectedCards.length === 3 &&
+    (cardSelectionMode === "manual" || revealedCardsCount === 3);
+
+  useEffect(() => {
+    if (!spreadCreated || !cardsReady || !hasCredits || autoStarted.current) return;
+    // Leave time for the third card's flip before the full-screen reading opens.
+    const timer = window.setTimeout(() => {
+      autoStarted.current = true;
+      setIsStreamingModalOpen(true);
+    }, 750);
+    return () => window.clearTimeout(timer);
+  }, [spreadCreated, cardsReady, hasCredits]);
+
+  if (status === "loading" && !session) {
     return (
       <div className="min-h-screen mystical-gradient">
         <Navbar />
@@ -329,40 +308,9 @@ export default function DashboardPage() {
     return null;
   }
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    // Clear previous errors
-    setErrors({});
-
-    // Validate only cards (first 3 fields are already validated and locked)
-    const newErrors: Record<string, string> = {};
-
-    // Validate that spread is created
-    if (!spreadCreated) {
-      newErrors.general = t.dashboard.errors.createSpread;
-    }
-
-    // Validate cards using shared function
-    const cardError = validateCards();
-    if (cardError) {
-      newErrors.cards = cardError;
-    }
-
-    // If there are errors, show them and return
-    if (Object.keys(newErrors).length > 0) {
-      setErrors(newErrors);
-      return;
-    }
-
-    // Open modal immediately with form data
-    setIsStreamingModalOpen(true);
-  };
-
-  const hasPhoto = !!(userImage && !skipPhoto);
-
   return (
     <div className="min-h-screen mystical-gradient">
-      <Navbar />
+      <Navbar creditBalance={balance} />
       <PageContainer maxWidth="3xl">
         <div className="mb-6 sm:mb-8 text-center">
           <h1 className="mb-2 text-3xl sm:text-4xl md:text-5xl font-bold text-white">
@@ -383,7 +331,13 @@ export default function DashboardPage() {
         )}
 
         <Card>
-          <form onSubmit={handleSubmit} className="space-y-3 sm:space-y-4">
+          <form
+            onSubmit={(event) => {
+              event.preventDefault();
+              if (!spreadCreated) handleCreateSpread();
+            }}
+            className="space-y-3 sm:space-y-4"
+          >
             {/* Oracle Selection - Animated collapse */}
             <div
               className={`transition-all duration-500 ease-in-out overflow-hidden ${
@@ -554,50 +508,32 @@ export default function DashboardPage() {
                     .join(", ")}
                 />
               )}
-            {/* General error message - for errors not tied to specific fields */}
-            {errors.general && <ErrorMessage message={errors.general} />}
-            {/* Show cards error above button if it exists */}
-            {errors.cards && spreadCreated && createReadingAttempted && (
-              <ErrorMessage message={errors.cards} />
-            )}{" "}
-            {!hasCredits &&
-              spreadCreated &&
-              !isWhitelisted &&
-              photoStepCompleted &&
-              dateAndQuestionCompleted && (
-                <ErrorMessage
-                  message={t.dashboard.errors.insufficientCredits}
-                />
-              )}
-            {/* Create Spread Button or Loading Phrases - Fixed position */}
-            <div className="flex justify-center relative min-h-[60px]">
+            <div className="relative flex min-h-[60px] flex-col items-center justify-center gap-2">
               {!spreadCreated ? (
-                <Button
-                  type="button"
-                  variant="primary"
-                  size="lg"
-                  onClick={handleCreateSpread}
-                  icon={<Sparkles className="h-4 w-4 sm:h-5 sm:w-5" />}
-                >
-                  {t.dashboard.createSpread}
-                </Button>
-              ) : isLoading ? (
-                <LoadingPhrases
-                  tarotReaderId={selectedReader as any}
-                  locale={locale}
-                  hasPhoto={hasPhoto}
-                />
+                <>
+                  {!isWhitelisted && <p className="text-sm text-slate-300">{t.dashboard.readingCost}</p>}
+                  {!hasCredits && <ErrorMessage message={t.dashboard.errors.insufficientCredits} />}
+                  <Button
+                    type="submit"
+                    variant="primary"
+                    size="lg"
+                    disabled={!hasCredits}
+                    icon={<Sparkles className="h-4 w-4 sm:h-5 sm:w-5" />}
+                  >
+                    {t.dashboard.createSpread}
+                  </Button>
+                </>
+              ) : !hasCredits && !autoStarted.current ? (
+                <>
+                  <ErrorMessage message={t.dashboard.errors.insufficientCredits} />
+                  <Button type="button" variant="secondary" onClick={resetForm}>
+                    {t.dashboard.newReading}
+                  </Button>
+                </>
               ) : (
-                <Button
-                  type="submit"
-                  variant="primary"
-                  size="lg"
-                  onClick={() => setCreateReadingAttempted(true)}
-                  disabled={!hasCredits}
-                  icon={<Sparkles className="h-4 w-4 sm:h-5 sm:w-5" />}
-                >
-                  {t.dashboard.createReading}
-                </Button>
+                <p role="status" className="text-center text-sm text-slate-300">
+                  {cardsReady ? t.dashboard.loading : t.dashboard.revealToGenerate}
+                </p>
               )}
             </div>
           </form>
@@ -612,11 +548,18 @@ export default function DashboardPage() {
         selectedCards={selectedCards}
         birthDate={skipDate ? "" : birthDate}
         question={question}
-        tarotReaderId={selectedReader as any}
+        tarotReaderId={selectedReader}
         cardSelectionMode={cardSelectionMode}
         skipDate={skipDate}
         skipPhoto={skipPhoto}
         locale={locale}
+        free={isWhitelisted}
+        onComplete={(credits) => {
+          setBalance(credits);
+          void update().then((fresh) => {
+            if (fresh?.user?.credits !== undefined) setBalance(undefined);
+          }).catch(() => undefined);
+        }}
         onResetForm={resetForm}
       />
     </div>

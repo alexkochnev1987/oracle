@@ -261,9 +261,17 @@ export function TarotCardSelector({
                     <Card
                       key={`${card.id}-${index}`}
                       className="p-2 sm:p-3 bg-[rgba(26,26,58,0.7)] border-[rgba(100,200,255,0.3)] hover:border-[rgba(100,200,255,0.5)] transition-all overflow-hidden cursor-pointer"
-                      onClick={() => handleCardClick(index)}
                     >
                       <div className="text-center space-y-2 relative">
+                        <button
+                          type="button"
+                          className="absolute inset-0 z-10 rounded-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
+                          aria-label={isRevealed
+                            ? getCardName(card, locale)
+                            : `${t.dashboard.revealCard} ${index + 1}`}
+                          aria-pressed={isRevealed}
+                          onClick={() => handleCardClick(index)}
+                        />
                         {/* Card Image Container with 3D flip effect */}
                         <div
                           className="relative w-full aspect-[2/3] rounded-lg overflow-hidden bg-[rgba(26,26,58,0.9)] border border-[rgba(100,200,255,0.2)]"
@@ -309,7 +317,7 @@ export function TarotCardSelector({
                               {hasImage ? (
                                 <Image
                                   src={cardImageUrl}
-                                  alt={getCardName(card, locale)}
+                                  alt={isRevealed ? getCardName(card, locale) : ""}
                                   fill
                                   className="object-cover"
                                   unoptimized={cardImageUrl.startsWith("http")}

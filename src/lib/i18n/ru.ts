@@ -43,6 +43,12 @@ export const ru: Translations = {
     suitSwords: "Мечи",
     suitWands: "Жезлы",
     uploadCardsPhoto: "Загрузить фото карт",
+    generationTitle: "Предсказание",
+    readingCost: "Стоимость: 1 кредит после успешной генерации",
+    revealCard: "Открыть карту",
+    revealToGenerate: "Откройте три карты, и предсказание начнётся автоматически.",
+    retryReading: "Повторить с теми же картами",
+    newReading: "Новый расклад",
     createSpread: "Создать расклад",
     defaultQuestions: [
       "Что меня ждёт в новом году?",
@@ -52,6 +58,7 @@ export const ru: Translations = {
       "Что принесёт мне радость?",
     ],
     errors: {
+      generationFailed: "Не удалось получить подтверждённый результат. Вопрос и карты сохранены. Попробуйте ещё раз: повтор не списывает кредит дважды.",
       invalidDate: "Неверный формат даты",
       dateInFuture: "Дата не может быть в будущем",
       uploadPhoto: "Загрузите фото или пропустите этот шаг",
