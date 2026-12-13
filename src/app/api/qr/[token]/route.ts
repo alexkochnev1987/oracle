@@ -120,7 +120,7 @@ export async function POST(
       .map((cardId) => getCardById(cardId))
       .filter((card) => card !== undefined);
     const selectedCardsNames = formatCardsForPrompt(
-      cards as any[],
+      cards,
       validLocale
     );
 
@@ -137,7 +137,7 @@ export async function POST(
               const streamGenerator = createTarotReadingStream({
                 userImageBase64: undefined,
                 imageAnalysisResult: result.imageAnalysisResult || undefined,
-                selectedCardsNames,
+                selectedCards: cards,
                 birthDate: formattedDate,
                 question: reading.question,
                 tarotReaderId: reading.tarotReaderId as any,

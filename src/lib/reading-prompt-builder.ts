@@ -1,3 +1,4 @@
+import { formatCardContextForPrompt, type TarotCard } from "./tarot-cards";
 import { Locale } from "./i18n";
 import { loadReadingPrompt, renderPrompt } from "./oracle-prompt-loader";
 
@@ -7,6 +8,7 @@ interface BuildReadingPromptParams {
   userImageBase64?: string;
   imageAnalysisResult?: string;
   selectedCardsNames?: string;
+  selectedCards?: readonly TarotCard[];
   locale: Locale;
 }
 
@@ -36,7 +38,8 @@ export async function buildReadingPrompt(
     question: params.question,
     birthDate: params.birthDate,
     imageAnalysis: params.imageAnalysisResult || undefined,
-    selectedCards: params.selectedCardsNames || undefined,
+    selectedCards: (params.selectedCards && formatCardContextForPrompt(params.selectedCards, params.locale))
+      || params.selectedCardsNames || undefined,
     responseLanguage: getResponseLanguage(params.locale),
   };
 

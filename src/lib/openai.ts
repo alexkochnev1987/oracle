@@ -1,4 +1,5 @@
 import OpenAI from "openai";
+import type { TarotCard } from "./tarot-cards";
 import { TarotReaderId } from "./tarot-readers";
 import { getTarotReader } from "./get-tarot-reader";
 import { type Locale } from "./i18n";
@@ -95,6 +96,7 @@ export interface CreateReadingParams {
   userImageBase64?: string;
   imageAnalysisResult?: string; // Pre-analyzed image result to avoid duplicate analysis
   selectedCardsNames?: string;
+  selectedCards?: readonly TarotCard[];
   birthDate?: string;
   question: string;
   tarotReaderId: TarotReaderId;
@@ -105,6 +107,7 @@ export async function createTarotReading({
   userImageBase64,
   imageAnalysisResult: providedImageAnalysisResult,
   selectedCardsNames,
+  selectedCards,
   birthDate,
   question,
   tarotReaderId,
@@ -146,6 +149,7 @@ export async function createTarotReading({
     userImageBase64: imageAnalysisResult ? undefined : userImageBase64,
     imageAnalysisResult: imageAnalysisResult || undefined,
     selectedCardsNames,
+    selectedCards,
     locale,
   });
 
@@ -193,6 +197,7 @@ export async function* createTarotReadingStream({
   userImageBase64,
   imageAnalysisResult: providedImageAnalysisResult,
   selectedCardsNames,
+  selectedCards,
   birthDate,
   question,
   tarotReaderId,
@@ -232,6 +237,7 @@ export async function* createTarotReadingStream({
     userImageBase64: imageAnalysisResult ? undefined : userImageBase64,
     imageAnalysisResult: imageAnalysisResult || undefined,
     selectedCardsNames,
+    selectedCards,
     locale,
   });
 
