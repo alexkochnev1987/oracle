@@ -4,7 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { createTarotReadingStream } from "@/lib/openai";
 import { isUserAllowedForAI } from "@/lib/ai-whitelist";
 import { formatDateForAI } from "@/lib/date-validation";
-import { getCardById, formatCardsForPrompt } from "@/lib/tarot-cards";
+import { getCardById } from "@/lib/tarot-cards";
 import { type TarotReaderId } from "@/lib/tarot-readers";
 import { type Locale, defaultLocale, locales } from "@/lib/i18n";
 import { completeReading, InsufficientReadingCredits } from "@/lib/complete-reading";
@@ -57,7 +57,7 @@ export async function POST(
 
           for await (const chunk of createTarotReadingStream({
             imageAnalysisResult: analysis,
-            selectedCardsNames: formatCardsForPrompt(cards, locale),
+            selectedCards: cards,
             birthDate: reading.birthDate ? formatDateForAI(reading.birthDate) : undefined,
             question: reading.question,
             tarotReaderId: reading.tarotReaderId as TarotReaderId,

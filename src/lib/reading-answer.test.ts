@@ -58,3 +58,36 @@ test("email keeps both sections without exposing the internal delimiter", async 
     assert.doesNotMatch(body, /oracle:details/);
   }
 });
+
+test("every drawable card has a concise traditional theme", async () => {
+  const { allTarotCards } = await import("./tarot-cards");
+  const { getTarotCardContext } = await import("./tarot-card-context");
+  assert.equal(new Set(allTarotCards.map(({ id }) => id)).size, 78);
+  for (const card of allTarotCards) {
+    const { meaning } = getTarotCardContext(card);
+    assert.ok(meaning && meaning.length < 150, card.id);
+  }
+});
+
+test("card context follows draw order and uses localized names", async () => {
+  const { getCardById } = await import("./tarot-cards");
+  const selectedCards = ["major-0", "minor-pentacles-8", "major-21", "major-1"]
+    .map((id) => getCardById(id)!);
+  for (const [locale, foolName] of [["ru", "Шут"], ["en", "The Fool"], ["by", "Дурэнь"]] as const) {
+    const prompt = await buildReadingPrompt({ question: "Test?", locale, selectedCards });
+    const lines = prompt.split("\n").filter((line) => /Traditional theme:/.test(line));
+    assert.equal(lines.length, 4);
+    assert.ok(lines[0].startsWith(`1. ${foolName} |`));
+    assert.match(lines[1], /^2\..*Apprenticeship/);
+    assert.match(lines[2], /^3\..*Completion/);
+    assert.doesNotMatch(lines[3], /Verified detail/);
+    assert.equal(lines.filter((line) => line.includes("Verified detail")).length, 3);
+    assert.match(prompt, /let the cards change the choice, timing, a limit or the first step/i);
+  }
+});
+
+test("an empty spread skips the card references", async () => {
+  const prompt = await buildReadingPrompt({ question: "Test?", locale: "ru", selectedCards: [] });
+  assert.doesNotMatch(prompt, /\*\*Cards, in draw order/);
+  assert.match(prompt, /without naming cards/);
+});

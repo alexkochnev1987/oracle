@@ -1,3 +1,4 @@
+import { getTarotCardContext } from "./tarot-card-context";
 import { Locale } from "@/lib/i18n";
 
 export interface TarotCard {
@@ -584,4 +585,19 @@ export function formatCardsForPrompt(
   locale: Locale = "ru"
 ): string {
   return cards.map((card) => getCardName(card, locale)).join(", ");
+}
+
+/** Keep the prompt references separate from the names-only fallback. */
+export function formatCardContextForPrompt(
+  cards: readonly TarotCard[],
+  locale: Locale
+): string {
+  return cards.map((card, index) => {
+    const { meaning, artwork } = getTarotCardContext(card);
+    return [
+      `${index + 1}. ${getCardName(card, locale)}`,
+      meaning && `Traditional theme: ${meaning}`,
+      artwork && `Verified detail in Oracle's illustration: ${artwork}`,
+    ].filter(Boolean).join(" | ");
+  }).join("\n");
 }

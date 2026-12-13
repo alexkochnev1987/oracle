@@ -145,7 +145,7 @@ export class TestRunner {
 
     // Generate tarot reading with selected cards
     const tarotReading = await createTarotReading({
-      selectedCardsNames,
+      selectedCards,
       birthDate,
       question: testCase.question,
       tarotReaderId: oracle,
