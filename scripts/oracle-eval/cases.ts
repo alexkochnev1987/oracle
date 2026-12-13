@@ -18,7 +18,7 @@ export const cases: readonly EvalCase[] = [
   { id: "python", split: "dev", voice: "mechanical-prophet", question: "В январе углубиться в Python или выпустить первую версию своего проекта?", cards: ["minor-cups-8", "major-21", "minor-swords-9"], contrast: ["major-9", "major-12", "major-14"] },
   { id: "delay", split: "dev", voice: "cosmic-oracle", question: "Я откладываю первый шаг в новом деле. Что может получиться завтра?", cards: ["major-3", "minor-cups-14", "minor-wands-1"] },
   { id: "lead", split: "holdout", voice: "mechanical-prophet", question: "Соглашаться ли на роль тимлида, если я хочу продолжать писать код?", cards: ["major-12", "major-20", "minor-wands-2"] },
-  { id: "creative", split: "holdout", voice: "astral-sorcerer", question: "Что получится с творческим проектом, если у меня на него только один вечер в неделю?", cards: ["minor-pentacles-9", "minor-swords-6", "minor-pentacles-8"] },
+  { id: "photo-walk", split: "holdout", voice: "astral-sorcerer", question: "В выходные устроить фотопрогулку одному или позвать знакомого, который тоже любит снимать?", cards: ["major-0", "minor-cups-2", "minor-pentacles-4"] },
   { id: "joy", split: "holdout", voice: "alien-seer", question: "Что может принести мне больше радости в новом году?", cards: ["minor-pentacles-12", "major-6", "major-1"] },
   { id: "talk", split: "holdout", voice: "mechanical-prophet", question: "Взяться за публичные выступления или научиться монтировать видео?", cards: ["minor-pentacles-7", "minor-cups-1", "major-2"] },
 ];

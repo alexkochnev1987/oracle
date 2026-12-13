@@ -66,3 +66,30 @@ These are exploratory variants, not ten full blind rounds. Each successor change
 | 10 | Grounding: hardest card to explain | Rehearsal split flipped the wrong way; Python contrast still defaulted to release. |
 
 No candidate passed both card-swap checks reliably. Do not select a winner from a lucky isolated output, consume the held-out questions, or ship a prompt change. The draft keeps the test harness and the most useful experimental direction. If experimentation resumes, use a different hypothesis rather than another wording tweak: separately derive a compact, structured reading plan (lead card, possible event, limiting card or condition), inspect it, and check whether rendering preserves that plan. No production model or extra call is proposed in this draft.
+
+## Locked opening experiment
+
+After the author step changed or evaded the planner's decision, test a narrower
+contract: supply an editorially fixed opening, let the model explain only the
+cards, and have code assemble the result. These are **eight development probes**
+(including two pairs of contrasting spreads, a disagreement, a joke, a broad
+question, and a time constraint). The previously held-out creative topic was
+used in an adapted form here, so the holdout fixture now uses a fresh
+photo-walk question instead. None of these probes measure autonomous opening quality.
+
+- Free-form explanation: 8 calls. Only 2 of 8 named all three actual cards;
+  one reopened the decision in the rehearsal case.
+- JSON-shaped explanation: 8 calls. 8 of 8 returned three links and a string
+  for uncertainty in this UI sample; card names can now come from the deck
+  rather than from model text. The model was asked for JSON but the Playground
+  was in plain-text mode, not enforced Structured Outputs.
+- Semantic quality did **not** pass. For example, on the quiet drawing spread
+  the explanation said “Завершение рисунка откроет новые горизонты творчества.”
+  It reintroduces certainty and cliché. On the rehearsal spread the benefits
+  were relevant but two links could describe almost any creative choice.
+
+The eval-only assembler cannot overwrite the opening, card labels or
+separator; it rejects malformed data rather than silently printing it.
+This is a technical invariant, not a guarantee of good interpretation.
+Keep the live path unchanged until both the opening source and the card
+explanations pass a fresh blind evaluation.
