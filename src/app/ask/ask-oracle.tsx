@@ -2,6 +2,10 @@
 
 import Image from "next/image";
 import Link from "next/link";
+import { Sparkles } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { readReadingStream } from "@/lib/reading-stream";
 import { useSession } from "next-auth/react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { ReadingAnswer } from "@/components/reading-answer";
@@ -18,7 +22,14 @@ function drawThree(deck: readonly AskCard[]) {
     available.splice(value % available.length, 1)[0]);
 }
 
-const animationMs = 1040;
+const flipMs = 560;
+const pauseMs = 220;
+const messages = [
+  "Оракул читает карты…",
+  "Связывает карты с твоим вопросом…",
+  "Собирает значения карт в один ответ…",
+];
+const wait = (ms: number) => new Promise<void>((resolve) => window.setTimeout(resolve, ms));
 
 export function AskOracle({ deck, startingCredits, showLab }: {
   deck: AskCard[]; startingCredits: number; showLab: boolean;
@@ -26,30 +37,24 @@ export function AskOracle({ deck, startingCredits, showLab }: {
   const { update } = useSession();
   const [question, setQuestion] = useState("");
   const [draw, setDraw] = useState<Draw>();
-  const [flipped, setFlipped] = useState(false);
+  const [revealed, setRevealed] = useState(0);
+  const [finishedFlips, setFinishedFlips] = useState(0);
   const [phase, setPhase] = useState<"idle" | "revealing" | "reading" | "done" | "error">("idle");
   const [error, setError] = useState("");
   const [result, setResult] = useState<Result>();
   const [credits, setCredits] = useState(startingCredits);
-  const [printed, setPrinted] = useState<number | null>(null);
+  const [answer, setAnswer] = useState("");
+  const [messageIndex, setMessageIndex] = useState(0);
+  const section = useRef<HTMLElement>(null);
   const active = useRef<AbortController | null>(null);
   useEffect(() => () => active.current?.abort(), []);
   const busy = phase === "revealing" || phase === "reading";
 
   useEffect(() => {
-    if (!result || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const id = window.setInterval(() => {
-      setPrinted((previous) => {
-        const next = (previous ?? 0) + 32;
-        if (next >= result.text.length) {
-          window.clearInterval(id);
-          return null;
-        }
-        return next;
-      });
-    }, 28);
+    if (phase !== "reading" || answer) return;
+    const id = window.setInterval(() => setMessageIndex((index) => (index + 1) % messages.length), 2100);
     return () => window.clearInterval(id);
-  }, [result]);
+  }, [phase, answer]);
 
   async function generate(current: Draw, animate: boolean) {
     if (active.current) return;
@@ -57,35 +62,54 @@ export function AskOracle({ deck, startingCredits, showLab }: {
     active.current = controller;
     setError("");
     setResult(undefined);
-    setPrinted(null);
+    setAnswer("");
+    setMessageIndex(0);
     const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
     try {
       if (animate) {
         setDraw(current);
-        setFlipped(false);
+        setRevealed(0);
+        setFinishedFlips(0);
         setPhase("revealing");
-        await new Promise<void>((resolve) => window.setTimeout(resolve, reduced ? 0 : 80));
+        await wait(reduced ? 0 : 240);
         if (controller.signal.aborted) return;
-        setFlipped(true);
-        await new Promise<void>((resolve) => window.setTimeout(resolve, reduced ? 0 : animationMs));
+        section.current?.scrollIntoView?.({ block: "nearest", behavior: reduced ? "auto" : "smooth" });
+        for (let count = 1; count <= current.cards.length; count++) {
+          setRevealed(count);
+          if (!reduced) await wait(flipMs + 30);
+          if (controller.signal.aborted) return;
+          setFinishedFlips(count);
+          if (!reduced && count < current.cards.length) await wait(pauseMs);
+          if (controller.signal.aborted) return;
+        }
       }
       if (controller.signal.aborted) return;
       setPhase("reading");
       const response = await fetch("/api/ask", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", Accept: "application/x-ndjson" },
         signal: controller.signal,
         body: JSON.stringify({ requestId: current.requestId, question: current.question, cardIds: current.cards.map(({id}) => id) }),
       });
-      const payload = await response.json();
-      if (!response.ok) throw new Error(payload.error || "Запрос не удался.");
-      setCredits(payload.credits);
-      setPrinted(reduced ? null : 0);
-      setResult(payload);
+      if (!response.ok) {
+        const payload = await response.json().catch(() => null);
+        throw new Error(payload?.error || "Запрос не удался.");
+      }
+      if (!response.body) throw new Error("Поток ответа недоступен.");
+      const event = await readReadingStream(response.body, (text) => setAnswer((prior) => prior + text));
+      if (event.type === "error") {
+        throw new Error(event.code === "insufficient_credits"
+          ? "Не хватает кредитов. Для расклада нужен 1 кредит."
+          : "Не удалось получить расклад. Попробуй ещё раз.");
+      }
+      if (!event.id) throw new Error("Не удалось открыть сохранённый расклад.");
+      setCredits(event.credits);
+      setResult({ id: event.id, text: event.text, credits: event.credits });
       setPhase("done");
       void update().catch(() => undefined);
     } catch (reason) {
       if (controller.signal.aborted) return;
+      setAnswer("");
       setError(reason instanceof Error ? reason.message : "Запрос не удался.");
       setPhase("error");
     } finally {
@@ -102,56 +126,69 @@ export function AskOracle({ deck, startingCredits, showLab }: {
 
   return (
     <>
-      <header className="space-y-2">
+      <header className="space-y-2 text-center">
         <h1 className="text-3xl font-semibold">Задать вопрос</h1>
-        <p className="text-slate-300">Откроются три карты. Оракул ответит на вопрос и объяснит, что каждая из них меняет в раскладе.</p>
-        <p className="text-sm text-slate-300">1 кредит за готовый расклад · Осталось: {credits}</p>
+        <p className="text-muted-foreground">Откроются три карты. Оракул ответит на вопрос и объяснит, что каждая из них меняет в раскладе.</p>
+        <p className="text-sm text-muted-foreground">1 кредит за готовый расклад · Осталось: {credits}</p>
       </header>
-      <form className="space-y-3" onSubmit={submit}>
+      <Card glow>
+      <form className="space-y-4" onSubmit={submit}>
         <label className="block">
           <span className="mb-1 block">Твой вопрос</span>
-          <textarea className="w-full rounded-lg border border-slate-600 bg-slate-900 p-3" rows={3}
+          <textarea className="w-full rounded-lg border border-primary/40 bg-background/70 p-3 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30" rows={3}
             value={question} onChange={(event) => setQuestion(event.target.value)} maxLength={500}
             placeholder="Например: чему стоит уделить внимание на этой неделе?" disabled={busy} required />
         </label>
         {credits > 0 ? (
-          <button type="submit" className="rounded-lg bg-violet-700 px-4 py-2 disabled:opacity-50" disabled={busy || question.trim().length < 3}>
+          <Button type="submit" icon={<Sparkles />} disabled={busy || question.trim().length < 3}>
             Отправить вопрос
-          </button>
-        ) : <Link className="text-violet-300 underline" href="/billing">Пополнить кредиты</Link>}
+          </Button>
+        ) : <Link className="text-primary underline" href="/billing">Пополнить кредиты</Link>}
       </form>
+      </Card>
       {draw && (
-        <section key={draw.requestId} aria-label="Три карты" className="space-y-4">
+        <section ref={section} key={draw.requestId} aria-label="Три карты" className="space-y-4">
           <ol className="grid grid-cols-3 gap-3 text-center sm:gap-6">
             {draw.cards.map((card, index) => (
               <li key={card.id} className="min-w-0">
                 <div className={styles.slot}>
-                  <div className={`${styles.flip} ${flipped ? styles.flipped : ""}`} style={{ "--flip-delay": `${index * 190}ms` } as React.CSSProperties}>
+                  <div className={`${styles.flip} ${index < revealed ? styles.flipped : ""}`}>
                     <div className={styles.back} aria-hidden="true">✦</div>
-                    <div className={styles.face} aria-hidden={!flipped}>
+                    <div className={styles.face} aria-hidden={index >= finishedFlips}>
                       <Image src={card.imageUrl} alt={card.name.ru} fill sizes="(max-width: 640px) 28vw, 150px" loading="eager" />
                     </div>
                   </div>
                 </div>
-                <span className="mt-2 block text-xs text-slate-300 sm:text-sm">{spreadPositions[index]}</span>
-                {flipped && <span className="block text-xs font-medium sm:text-base">{card.name.ru}</span>}
+                <span className="mt-2 block text-xs text-muted-foreground sm:text-sm">{spreadPositions[index]}</span>
+                <span className="block min-h-8 text-xs font-medium sm:text-base">{index < finishedFlips ? card.name.ru : null}</span>
               </li>
             ))}
           </ol>
-          {busy && <p role="status">{phase === "revealing" ? "Открываю карты…" : "Оракул читает расклад…"}</p>}
+          {busy && !answer && (
+            <p role="status" className="flex min-h-11 items-center justify-center gap-2 text-primary">
+              <Sparkles aria-hidden="true" className="size-4 motion-safe:animate-pulse" />
+              {phase === "revealing" ? "Открываю карты…" : messages[messageIndex]}
+            </p>
+          )}
+          {phase === "reading" && answer && (
+            <Card className="space-y-2">
+              <h2 className="text-sm font-semibold">Короткий ответ</h2>
+              <p className="whitespace-pre-wrap">{answer}<span aria-hidden="true" className="ml-1 inline-block h-4 w-0.5 align-middle bg-primary motion-safe:animate-pulse" /></p>
+              <span role="status" className="sr-only">Ответ появляется</span>
+            </Card>
+          )}
           {error && <div>
             <p role="alert" className="text-red-300">{error}</p>
-            <button type="button" className="mt-2 text-violet-300 underline" onClick={() => void generate(draw, false)}>Повторить этот расклад</button>
+            <button type="button" className="mt-2 text-primary underline" onClick={() => void generate(draw, false)}>Повторить этот расклад</button>
           </div>}
-          {result && <article className="space-y-4 rounded-xl border border-slate-700 bg-slate-900/80 p-4 sm:p-6">
-            {printed === null ? <ReadingAnswer text={result.text} locale="ru" expandDetails /> :
-              <p aria-hidden="true" className="whitespace-pre-wrap">{result.text.slice(0, printed).replace(/<!-- oracle:details -->|\*\*/g, "")}</p>}
-            {printed === null && <Link className="text-violet-300 underline" href={`/readings/${result.id}`}>Открыть сохранённый расклад</Link>}
+          {result && <Card className="space-y-4">
+            <ReadingAnswer text={result.text} locale="ru" expandDetails />
+            <Link className="text-primary underline" href={`/readings/${result.id}`}>Открыть сохранённый расклад</Link>
             <span className="sr-only" role="status">Расклад готов.</span>
-          </article>}
+          </Card>}
         </section>
       )}
-      {showLab && <Link href="/spread-lab" className="inline-block text-sm text-violet-300 underline">Сравнение тестовых раскладов</Link>}
+      {showLab && <Link href="/spread-lab" className="inline-block text-sm text-primary underline">Сравнение тестовых раскладов</Link>}
     </>
   );
 }

@@ -1,4 +1,5 @@
 import OpenAI from "openai";
+import { readPartialAskAnswer } from "./ask-stream-text";
 import type { TarotCard } from "./tarot-cards";
 import { TarotReaderId } from "./tarot-readers";
 import { getTarotReader } from "./get-tarot-reader";
@@ -297,4 +298,41 @@ export async function createSpreadReading(question: string, cards: readonly Taro
     throw new Error("Spread generation did not finish");
   }
   return spreadReadingSchema.parse(JSON.parse(content));
+}
+
+/** Preview the direct answer as the provider emits it; validate the complete
+ * reading before the caller can persist it or charge a credit. */
+export async function createAskReadingStream(
+  question: string,
+  cards: readonly TarotCard[],
+  onDelta: (text: string) => void,
+  signal?: AbortSignal,
+) {
+  const stream = await getOpenAIClient().chat.completions.create({
+    ...readingModelOptions(),
+    response_format: { type: "json_object" },
+    messages: [
+      { role: "system", content: spreadSystemPrompt + "\nНачинай JSON строго с поля answer. Сразу напиши прямой ответ." },
+      { role: "user", content: buildSpreadInput(question, cards) },
+    ],
+    stream: true,
+  }, { timeout: 40_000, maxRetries: 0, signal });
+
+  let json = "";
+  let sent = "";
+  let stopped = false;
+  for await (const chunk of stream) {
+    const choice = chunk.choices[0];
+    if (choice?.finish_reason === "stop") stopped = true;
+    if (!choice?.delta?.content) continue;
+    json += choice.delta.content;
+    if (json.length > 32_000) throw new Error("Spread response too long");
+    const answer = readPartialAskAnswer(json).slice(0, 750);
+    if (answer.length > sent.length && answer.startsWith(sent)) {
+      onDelta(answer.slice(sent.length));
+      sent = answer;
+    }
+  }
+  if (!stopped || signal?.aborted) throw new Error("Spread stream did not finish");
+  return spreadReadingSchema.parse(JSON.parse(json));
 }

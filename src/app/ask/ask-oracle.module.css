@@ -9,7 +9,7 @@
   position: absolute;
   inset: 0;
   transform-style: preserve-3d;
-  transition: transform 620ms cubic-bezier(.22,.61,.36,1) var(--flip-delay);
+  transition: transform 560ms cubic-bezier(.22,.61,.36,1);
 }
 .flipped { transform: rotateY(180deg); }
 .back, .face {
@@ -23,10 +23,10 @@
   display: grid;
   place-items: center;
   font-size: clamp(1.35rem, 5vw, 2.8rem);
-  color: #e9d5ff;
-  border: 1px solid #a78bfa;
-  background: radial-gradient(ellipse at center, #5b21b6, #1e1b4b 75%);
+  color: rgb(var(--primary));
+  border: 1px solid rgb(var(--primary) / .55);
+  background: radial-gradient(ellipse at center, rgb(var(--secondary) / .6), rgb(var(--card)) 72%);
 }
-.face { transform: rotateY(180deg); border: 1px solid #a78bfa; background: #1e1b4b; }
-.face img { object-fit: cover; }
+.face { transform: rotateY(180deg); border: 1px solid rgb(var(--primary) / .55); background: rgb(var(--card)); }
+.face img { object-fit: contain; }
 @media (prefers-reduced-motion: reduce) { .flip { transition: none; } }
