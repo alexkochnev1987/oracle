@@ -82,7 +82,7 @@ test("card context follows draw order and uses localized names", async () => {
     assert.match(lines[2], /^3\..*Completion/);
     assert.doesNotMatch(lines[3], /Verified detail/);
     assert.equal(lines.filter((line) => line.includes("Verified detail")).length, 3);
-    assert.match(prompt, /let the cards change the choice, timing, a limit or the first step/i);
+    assert.match(prompt, /what in the spread changed the answer, next step, or condition/i);
   }
 });
 

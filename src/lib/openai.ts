@@ -103,6 +103,13 @@ export interface CreateReadingParams {
   locale: Locale;
 }
 
+function readingModelOptions() {
+  const model = process.env.ORACLE_READING_MODEL?.trim() || "gpt-6.1-terra";
+  return model === "gpt-4o-mini"
+    ? { model, max_tokens: 1000, temperature: 0.8 }
+    : { model, max_completion_tokens: 1400, reasoning_effort: "low" as const };
+}
+
 export async function createTarotReading({
   userImageBase64,
   imageAnalysisResult: providedImageAnalysisResult,
@@ -158,7 +165,7 @@ export async function createTarotReading({
 
   const openai = getOpenAIClient();
   const response = await openai.chat.completions.create({
-    model: "gpt-4o-mini",
+    ...readingModelOptions(),
     messages: [
       {
         role: "system",
@@ -174,8 +181,6 @@ export async function createTarotReading({
         ],
       },
     ],
-    max_tokens: 1000,
-    temperature: 0.8,
   });
 
   const predictionText = response.choices[0]?.message?.content || "";
@@ -245,7 +250,7 @@ export async function* createTarotReadingStream({
 
   const openai = getOpenAIClient();
   const stream = await openai.chat.completions.create({
-    model: "gpt-4o-mini",
+    ...readingModelOptions(),
     messages: [
       {
         role: "system",
@@ -261,8 +266,6 @@ export async function* createTarotReadingStream({
         ],
       },
     ],
-    max_tokens: 1000,
-    temperature: 0.8,
     stream: true,
   }, { signal });
 
