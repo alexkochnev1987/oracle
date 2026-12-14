@@ -222,6 +222,7 @@ export type Translations = {
     manageSubtitle: string;
   };
   readings: {
+    threeCardSpread: string;
     filterByQr: string;
     filterAll: string;
     filterQrOnly: string;

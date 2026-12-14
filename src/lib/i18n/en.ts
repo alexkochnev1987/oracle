@@ -242,6 +242,7 @@ export const en: Translations = {
   },
 
   readings: {
+    threeCardSpread: "Three-card reading",
     filterByQr: "Filter:",
     filterAll: "All",
     filterQrOnly: "QR Codes Only",
