@@ -4,7 +4,7 @@ import type { Locale } from "@/lib/i18n";
 import { splitReadingAnswer } from "@/lib/reading-answer";
 
 const labels = {
-  ru: { answer: "Короткий ответ", details: "Почему выпали эти карты" },
+  ru: { answer: "Короткий ответ", details: "Что говорят карты" },
   en: { answer: "Short answer", details: "What the cards say" },
   by: { answer: "Кароткі адказ", details: "Што кажуць карты" },
 } satisfies Record<Locale, { answer: string; details: string }>;
