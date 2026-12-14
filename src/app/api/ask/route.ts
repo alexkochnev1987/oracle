@@ -42,7 +42,7 @@ export async function POST(request: Request) {
     const result = await prisma.$transaction(async (tx) => {
       // Save and debit together; a duplicate request cannot create or charge twice.
       await tx.reading.create({
-        data: { id, userId, question, predictionText: text, selectedCards: cardIds, cardSelectionMode: "random" },
+        data: { id, userId, question, predictionText: text, selectedCards: cardIds, cardSelectionMode: "random", tarotReaderId: "three-card-spread" },
       });
       const debit = await tx.user.updateMany({
         where: { id: userId, credits: { gte: 1 } },

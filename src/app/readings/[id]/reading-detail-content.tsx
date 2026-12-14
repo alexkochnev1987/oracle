@@ -63,7 +63,7 @@ export function ReadingDetailContent({ reading }: ReadingDetailContentProps) {
           </div>
           <div className="mb-4">
             <span className="text-sm sm:text-base text-[rgba(100,200,255,0.8)] font-medium">
-              {reader.name} - {reader.description}
+              {reader ? `${reader.name} · ${reader.description}` : t.readings.threeCardSpread}
             </span>
           </div>
         </Card>

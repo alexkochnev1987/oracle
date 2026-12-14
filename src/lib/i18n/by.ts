@@ -243,6 +243,7 @@ export const by: Translations = {
   },
 
   readings: {
+    threeCardSpread: "Расклад на трох картах",
     filterByQr: "Фільтр:",
     filterAll: "Усе",
     filterQrOnly: "Толькі QR-коды",
