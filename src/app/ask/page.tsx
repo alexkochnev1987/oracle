@@ -1,3 +1,5 @@
+import { PageContainer } from "@/components/page-container";
+import { Button } from "@/components/ui/button";
 import { Navbar } from "@/components/navbar";
 import { auth, signIn } from "@/lib/auth";
 import { isSpreadLabOwner } from "@/lib/spread-lab-access";
@@ -10,9 +12,10 @@ export default async function AskPage() {
     imageUrl ? [{ id, name, imageUrl }] : []) : [];
 
   return (
-    <>
+    <div className="min-h-screen mystical-gradient starry-background">
       <Navbar />
-      <main className="mx-auto max-w-3xl space-y-5 px-4 py-8 text-white sm:px-8">
+      <PageContainer maxWidth="3xl">
+      <div className="relative space-y-5 text-white">
         {session?.user?.id ? (
           <AskOracle deck={deck} startingCredits={session.user.credits ?? 0}
             showLab={isSpreadLabOwner(session.user.email)} />
@@ -21,11 +24,12 @@ export default async function AskPage() {
             <h1 className="text-3xl font-semibold">Задать вопрос</h1>
             <p>Войди, чтобы получить расклад из трёх карт. Один расклад стоит 1 кредит.</p>
             <form action={async () => { "use server"; await signIn("google", { redirectTo: "/ask" }); }}>
-              <button className="rounded-lg bg-violet-700 px-4 py-2">Войти с Google</button>
+              <Button type="submit">Войти с Google</Button>
             </form>
           </>
         )}
-      </main>
-    </>
+      </div>
+      </PageContainer>
+    </div>
   );
 }

@@ -2,7 +2,7 @@ export type ReadingFailure = "generation_failed" | "insufficient_credits";
 
 export type ReadingEvent =
   | { type: "delta"; text: string }
-  | { type: "complete"; text: string; credits: number }
+  | { type: "complete"; text: string; credits: number; id?: string }
   | { type: "error"; code: ReadingFailure };
 
 export function isDashboardReadingId(id: string) {
