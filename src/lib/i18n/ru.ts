@@ -93,6 +93,7 @@ export const ru: Translations = {
   },
 
   nav: {
+    askQuestion: "Задать вопрос",
     dashboard: "Панель",
     readings: "Предсказания",
     qr: "QR-коды",

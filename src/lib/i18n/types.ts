@@ -83,6 +83,7 @@ export type Translations = {
     };
   };
   nav: {
+    askQuestion: string;
     dashboard: string;
     readings: string;
     qr: string;

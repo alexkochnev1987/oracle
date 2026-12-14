@@ -93,6 +93,7 @@ export const en: Translations = {
   },
 
   nav: {
+    askQuestion: "Ask a question",
     dashboard: "Dashboard",
     readings: "Readings",
     qr: "QR Codes",

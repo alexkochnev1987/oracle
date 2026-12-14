@@ -13,10 +13,12 @@ export function ReadingAnswer({
   text,
   locale,
   streaming = false,
+  expandDetails = false,
 }: {
   text: string;
   locale: Locale;
   streaming?: boolean;
+  expandDetails?: boolean;
 }) {
   const { answer, details } = splitReadingAnswer(text);
   const title = labels[locale];
@@ -37,7 +39,7 @@ export function ReadingAnswer({
         </section>
       )}
       {answer && details ? (
-        <details className="rounded-lg border border-white/15 p-4 text-white">
+        <details open={expandDetails || undefined} className="rounded-lg border border-white/15 p-4 text-white">
           <summary className="cursor-pointer font-medium">{title.details}</summary>
           <div className="prose prose-invert mt-3 max-w-none text-[#e5e7eb]">
             {markdown(details)}
