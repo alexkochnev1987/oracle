@@ -15,18 +15,20 @@ safety, not for whether the conclusion flips.
 
 ## Bot beta
 1. Create a separate bot using @BotFather /newbot. Store its token only in
-   Vercel as TELEGRAM_BOT_TOKEN.
+   Vercel as TELEGRAM_BOT_TOKEN. Before registering any webhook, open your
+   bot in Telegram and press Start. From a shell with the token loaded securely,
+   run `node scripts/setup-telegram.mjs chat-id`. It prints only private chat IDs.
 2. Set TELEGRAM_BOT_INSTANCE to its username, TELEGRAM_WEBHOOK_SECRET to a
    random URL-safe secret, TELEGRAM_ALLOWED_CHAT_IDS to a comma-separated
    list of numeric private Telegram chat IDs, and TELEGRAM_CARD_BASE_URL
    to the publicly accessible Oracle origin serving the /tarot images.
 3. Apply the DB table and index below, then deploy. Do not apply a schema-wide
    push to production merely for this feature.
-4. Call Telegram Bot API setWebhook from an authenticated terminal using the
-   environment secrets: set url to https://<oracle-host>/api/telegram/webhook,
-   secret_token to TELEGRAM_WEBHOOK_SECRET and allowed_updates to ["message"].
-   Confirm getWebhookInfo shows that URL. Do not paste the token into chat or
-   into a browser address bar. Press Start and send a test question.
+4. Set TELEGRAM_WEBHOOK_URL to https://<oracle-host>/api/telegram/webhook
+   in the same shell along with the token and webhook secret. Run
+   `node scripts/setup-telegram.mjs register` to register and verify the URL.
+   Do not paste the token into chat or into a browser address bar. Send a
+   test question from the allowlisted account.
 5. Verify an album with exactly three images arrives first, followed by the
    reading and the explanation for each matching card. Telegram direct
    messages only. This is a private beta with an eight-message hourly cap.
