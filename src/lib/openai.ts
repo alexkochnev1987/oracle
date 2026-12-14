@@ -4,6 +4,7 @@ import { TarotReaderId } from "./tarot-readers";
 import { getTarotReader } from "./get-tarot-reader";
 import { type Locale } from "./i18n";
 import { buildReadingPrompt } from "./reading-prompt-builder";
+import { buildSpreadInput, spreadReadingSchema, spreadSystemPrompt } from "./spread-reading";
 import { loadImageAnalysisPromptTemplate } from "./oracle-prompt-loader";
 
 // Lazy initialization of OpenAI client to avoid errors during build
@@ -279,4 +280,21 @@ export async function* createTarotReadingStream({
     }
   }
   if (signal && !finished) throw new Error("Oracle model did not complete the reading");
+}
+
+export async function createSpreadReading(question: string, cards: readonly TarotCard[]) {
+  const response = await getOpenAIClient().chat.completions.create({
+    ...readingModelOptions(),
+    response_format: { type: "json_object" },
+    messages: [
+      { role: "system", content: spreadSystemPrompt },
+      { role: "user", content: buildSpreadInput(question, cards) },
+    ],
+  }, { timeout: 40_000, maxRetries: 0 });
+  const result = response.choices[0];
+  const content = result?.message.content;
+  if (result?.finish_reason !== "stop" || !content) {
+    throw new Error("Spread generation did not finish");
+  }
+  return spreadReadingSchema.parse(JSON.parse(content));
 }

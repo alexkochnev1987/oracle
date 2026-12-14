@@ -143,3 +143,12 @@ model TestResult {
   @@index([overallScore])
   @@index([createdAt])
 }
+
+// Delivery tracking for the private Telegram beta. No question text is stored.
+model TelegramSpreadUpdate {
+  id        String   @id
+  chatId    String
+  createdAt DateTime @default(now())
+
+  @@index([chatId, createdAt])
+}
