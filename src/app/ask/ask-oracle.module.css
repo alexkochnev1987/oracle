@@ -1,0 +1,32 @@
+.slot {
+  position: relative;
+  aspect-ratio: 3 / 5;
+  width: min(100%, 150px);
+  margin-inline: auto;
+  perspective: 700px;
+}
+.flip {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  transition: transform 620ms cubic-bezier(.22,.61,.36,1) var(--flip-delay);
+}
+.flipped { transform: rotateY(180deg); }
+.back, .face {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: .65rem;
+  backface-visibility: hidden;
+}
+.back {
+  display: grid;
+  place-items: center;
+  font-size: clamp(1.35rem, 5vw, 2.8rem);
+  color: #e9d5ff;
+  border: 1px solid #a78bfa;
+  background: radial-gradient(ellipse at center, #5b21b6, #1e1b4b 75%);
+}
+.face { transform: rotateY(180deg); border: 1px solid #a78bfa; background: #1e1b4b; }
+.face img { object-fit: cover; }
+@media (prefers-reduced-motion: reduce) { .flip { transition: none; } }

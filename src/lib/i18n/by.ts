@@ -95,6 +95,7 @@ export const by: Translations = {
   },
 
   nav: {
+    askQuestion: "Задаць пытанне",
     dashboard: "Панэль",
     readings: "Прадказанні",
     qr: "QR-коды",

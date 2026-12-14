@@ -2,6 +2,7 @@ import { auth, signIn } from "@/lib/auth";
 import { isSpreadLabOwner } from "@/lib/spread-lab-access";
 import { labSpreads, resolveLabCards } from "@/lib/spread-lab-fixtures";
 import { notFound } from "next/navigation";
+import { Navbar } from "@/components/navbar";
 import { Lab } from "./lab";
 
 export default async function SpreadLabPage() {
@@ -20,5 +21,10 @@ export default async function SpreadLabPage() {
     id, name,
     cards: resolveLabCards(id)!.map((card) => ({ name: card.name.ru, imageUrl: card.imageUrl })),
   }));
-  return <Lab spreads={spreads} />;
+  return (
+    <>
+      <Navbar />
+      <Lab spreads={spreads} />
+    </>
+  );
 }

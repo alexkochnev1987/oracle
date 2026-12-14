@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useSession, signIn, signOut } from "next-auth/react";
+import { useSession, signOut } from "next-auth/react";
 import {
   Sparkles,
   User,
@@ -12,10 +12,11 @@ import {
   CreditCard,
   Home,
   QrCode,
+  MessageCircleQuestion,
 } from "lucide-react";
-import { getTranslations, locales, type Locale } from "@/lib/i18n";
+import { getTranslations, type Locale } from "@/lib/i18n";
 import { useLocale } from "@/hooks/use-locale";
-import { useEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
 import { Button } from "@/components/ui/button";
 import {
   Sheet,
@@ -26,16 +27,14 @@ import {
 } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
 
+const subscribeToMount = () => () => {};
+
 export function Navbar({ creditBalance }: { creditBalance?: number } = {}) {
   const { data: session, status } = useSession();
   const [locale, setLocale] = useLocale();
   const t = getTranslations(locale);
-  const [mounted, setMounted] = useState(false);
+  const mounted = useSyncExternalStore(subscribeToMount, () => true, () => false);
   const pathname = usePathname();
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
 
   const handleSignOut = async () => {
     await signOut({ callbackUrl: "/" });
@@ -106,6 +105,16 @@ export function Navbar({ creditBalance }: { creditBalance?: number } = {}) {
                 title={t.nav.dashboard}
               >
                 {t.nav.dashboard}
+              </Link>
+              <Link
+                href="/ask"
+                aria-current={pathname === "/ask" ? "page" : undefined}
+                className={cn(
+                  "flex min-h-[44px] items-center whitespace-nowrap rounded-xl px-2.5 py-2 text-sm text-white transition-colors hover:bg-[rgba(100,200,255,0.1)] lg:px-3",
+                  pathname === "/ask" && "font-bold"
+                )}
+              >
+                {t.nav.askQuestion}
               </Link>
               {/* Readings - Always show, most important */}
               <Link
@@ -206,6 +215,17 @@ export function Navbar({ creditBalance }: { creditBalance?: number } = {}) {
                       {t.nav.dashboard}
                     </span>
                   </Link>
+
+                    <Link
+                      href="/ask"
+                      aria-current={pathname === "/ask" ? "page" : undefined}
+                      className="flex min-h-[44px] items-center gap-3 rounded-xl px-4 py-3 text-white transition-colors hover:bg-[rgba(100,200,255,0.1)]"
+                    >
+                      <MessageCircleQuestion className="h-5 w-5 shrink-0 text-[rgba(100,200,255,0.8)]" />
+                      <span className={cn(pathname === "/ask" && "font-bold")}>
+                        {t.nav.askQuestion}
+                      </span>
+                    </Link>
                   <Link
                     href="/readings"
                     prefetch={true}
