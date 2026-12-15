@@ -342,5 +342,7 @@ export async function createAskReadingStream(
     }
   }
   if (!stopped || signal?.aborted) throw new Error("Spread stream did not finish");
+  // JSON mode does not enforce key order. Valid reordered output still returns
+  // as a complete reading; only the early preview requires grounding first.
   return spreadReadingSchema.parse(JSON.parse(json));
 }

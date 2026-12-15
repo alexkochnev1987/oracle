@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { readPartialAskAnswer } from "./ask-stream-text";
 import { readReadingStream } from "./reading-stream";
+import { spreadReadingSchema } from "./spread-reading";
 
 const groundwork = JSON.stringify({
   cards: ['Первый [символ]: "цитата"', "Второй символ", "Третий символ"],
@@ -37,4 +38,23 @@ test("the UI receives a delta before the committed result", async () => {
   assert.equal(await firstText, "Первый шаг");
   await writer.write(encoder.encode('{"type":"complete","id":"ask_saved","text":"Первый шаг.","credits":7}\n'));
   assert.deepEqual(await resultPromise, { type: "complete", id: "ask_saved", text: "Первый шаг.", credits: 7 });
+});
+
+test("a valid answer-first model response can complete without a preview", async () => {
+  const reading = {
+    answer: "Сначала уточни, какие условия для тебя важны.",
+    cards: ["В этой ситуации выбор пока не ясен.", "Луна добавляет неопределённость.", "Последняя карта указывает на стабильность."],
+    synthesis: "Сравни условия, прежде чем отказываться от текущей работы.",
+  };
+  const raw = JSON.stringify(reading);
+  assert.equal(readPartialAskAnswer(raw), "");
+  assert.deepEqual(spreadReadingSchema.parse(JSON.parse(raw)), reading);
+  const event = { type: "complete", id: "ask_saved", text: reading.answer, credits: 7 };
+  const body = new ReadableStream<Uint8Array>({
+    start(controller) {
+      controller.enqueue(new TextEncoder().encode(JSON.stringify(event) + "\n"));
+      controller.close();
+    },
+  });
+  assert.deepEqual(await readReadingStream(body, () => assert.fail("Unexpected preview delta")), event);
 });
