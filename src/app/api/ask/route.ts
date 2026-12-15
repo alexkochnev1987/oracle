@@ -2,7 +2,7 @@ import { Prisma } from "@prisma/client";
 import { askInput, askReadingId, formatAskReading, resolveAskCards } from "@/lib/ask-reading";
 import { auth } from "@/lib/auth";
 import { InsufficientReadingCredits } from "@/lib/complete-reading";
-import { createAskReadingStream, createSpreadReading } from "@/lib/openai";
+import { createAskReading, createAskReadingStream } from "@/lib/openai";
 import { prisma } from "@/lib/prisma";
 
 export const maxDuration = 60;
@@ -63,7 +63,7 @@ export async function POST(request: Request) {
       if (saved) return readResult(saved);
       const reading = onDelta
         ? await createAskReadingStream(question, cards, onDelta, signal)
-        : await createSpreadReading(question, cards, signal);
+        : await createAskReading(question, cards, signal);
       if (signal.aborted) throw new Error("Reading canceled");
       try {
         return await saveReading(formatAskReading(reading, cards));

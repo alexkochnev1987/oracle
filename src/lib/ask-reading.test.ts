@@ -3,6 +3,9 @@ import { randomUUID } from "node:crypto";
 import test from "node:test";
 import { askInput, askReadingId, formatAskReading, resolveAskCards } from "./ask-reading";
 import { splitReadingAnswer } from "./reading-answer";
+import { askSpreadSystemPrompt, buildAskSpreadInput } from "./spread-reading";
+import { resolveLabCards } from "./spread-lab-fixtures";
+import { spreadPositions } from "./spread-lab-questions";
 
 test("the public flow accepts exactly three distinct pictured cards in draw order", () => {
   const valid = { requestId: randomUUID(), question: "  Как начать?  ", cardIds: ["major-3", "major-1", "major-2"] };
@@ -31,4 +34,18 @@ test("the saved answer preserves the same card order and explains the combinatio
   const positions = cards.map(({ name }) => rendered.details.indexOf(name.ru));
   assert.ok(positions[0] >= 0 && positions[0] < positions[1] && positions[1] < positions[2]);
   assert.match(rendered.details, /Почему такой вывод/);
+});
+
+test("ask sends the same question with distinct spread references bound to their drawn positions", () => {
+  const question = "Стоит ли сейчас менять работу?";
+  const move = resolveLabCards("move")!;
+  const pause = resolveLabCards("pause")!;
+  for (const cards of [move, pause, [...move].reverse()]) {
+    const input = JSON.parse(buildAskSpreadInput(question, cards));
+    assert.equal(input.question, question);
+    assert.deepEqual(input.spread.map(({ position }: { position: string }) => position), spreadPositions);
+    cards.forEach((card, index) => assert.equal(input.spread[index].card, card.name.ru));
+  }
+  assert.notEqual(buildAskSpreadInput(question, move), buildAskSpreadInput(question, pause));
+  assert.match(askSpreadSystemPrompt, /\{"cards":.*"synthesis":.*"answer":/);
 });
