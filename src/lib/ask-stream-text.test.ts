@@ -3,15 +3,22 @@ import test from "node:test";
 import { readPartialAskAnswer } from "./ask-stream-text";
 import { readReadingStream } from "./reading-stream";
 
-test("the first readable answer arrives before the JSON field is complete", () => {
-  assert.equal(readPartialAskAnswer('{"ans'), "");
-  assert.equal(readPartialAskAnswer('{"answer":"Первый'), "Первый");
-  assert.equal(readPartialAskAnswer('{"answer":"Первый шаг","cards":["не показывать'), "Первый шаг");
-  assert.equal(readPartialAskAnswer('{"cards":["не показывать"],"answer":"текст'), "");
+const groundwork = JSON.stringify({
+  cards: ['Первый [символ]: "цитата"', "Второй символ", "Третий символ"],
+  synthesis: 'Связь "answer": не часть ответа',
+}).slice(0, -1);
+
+test("only the answer streams, after the three interpretations and synthesis", () => {
+  assert.equal(readPartialAskAnswer('{"answer":"Общий совет'), "");
+  assert.equal(readPartialAskAnswer('{"cards":["одна"],"synthesis":"Связь","answer":"текст'), "");
+  assert.equal(readPartialAskAnswer(groundwork), "");
+  assert.equal(readPartialAskAnswer(groundwork + ',"ans'), "");
+  assert.equal(readPartialAskAnswer(groundwork + ',"answer":"Первый'), "Первый");
+  assert.equal(readPartialAskAnswer(groundwork + ',"answer":"Первый шаг"}'), "Первый шаг");
 });
 
 test("incomplete escapes and UTF-16 pairs never reach the display", () => {
-  const beginning = '{"answer":"Шаг ';
+  const beginning = groundwork + ',"answer":"Шаг ';
   assert.equal(readPartialAskAnswer(beginning + '\\u041'), "Шаг ");
   assert.equal(readPartialAskAnswer(beginning + '\\u0410'), "Шаг А");
   assert.equal(readPartialAskAnswer(beginning + '\\ud83d'), "Шаг ");

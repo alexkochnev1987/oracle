@@ -5,7 +5,7 @@ import { TarotReaderId } from "./tarot-readers";
 import { getTarotReader } from "./get-tarot-reader";
 import { type Locale } from "./i18n";
 import { buildReadingPrompt } from "./reading-prompt-builder";
-import { buildSpreadInput, spreadReadingSchema, spreadSystemPrompt } from "./spread-reading";
+import { askSpreadSystemPrompt, buildAskSpreadInput, buildSpreadInput, spreadReadingSchema, spreadSystemPrompt } from "./spread-reading";
 import { loadImageAnalysisPromptTemplate } from "./oracle-prompt-loader";
 
 // Lazy initialization of OpenAI client to avoid errors during build
@@ -284,12 +284,20 @@ export async function* createTarotReadingStream({
 }
 
 export async function createSpreadReading(question: string, cards: readonly TarotCard[], signal?: AbortSignal) {
+  return requestSpreadReading(spreadSystemPrompt, buildSpreadInput(question, cards), signal);
+}
+
+export async function createAskReading(question: string, cards: readonly TarotCard[], signal?: AbortSignal) {
+  return requestSpreadReading(askSpreadSystemPrompt, buildAskSpreadInput(question, cards), signal);
+}
+
+async function requestSpreadReading(prompt: string, input: string, signal?: AbortSignal) {
   const response = await getOpenAIClient().chat.completions.create({
     ...readingModelOptions(),
     response_format: { type: "json_object" },
     messages: [
-      { role: "system", content: spreadSystemPrompt },
-      { role: "user", content: buildSpreadInput(question, cards) },
+      { role: "system", content: prompt },
+      { role: "user", content: input },
     ],
   }, { timeout: 40_000, maxRetries: 0, signal });
   const result = response.choices[0];
@@ -312,8 +320,8 @@ export async function createAskReadingStream(
     ...readingModelOptions(),
     response_format: { type: "json_object" },
     messages: [
-      { role: "system", content: spreadSystemPrompt + "\nНачинай JSON строго с поля answer. Сразу напиши прямой ответ." },
-      { role: "user", content: buildSpreadInput(question, cards) },
+      { role: "system", content: askSpreadSystemPrompt },
+      { role: "user", content: buildAskSpreadInput(question, cards) },
     ],
     stream: true,
   }, { timeout: 40_000, maxRetries: 0, signal });
