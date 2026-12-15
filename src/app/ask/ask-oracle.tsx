@@ -2,13 +2,13 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { Sparkles } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
+import { ArrowUpRight, Sparkles } from "lucide-react";
+import ReactMarkdown from "react-markdown";
+import remarkGfm from "remark-gfm";
 import { readReadingStream } from "@/lib/reading-stream";
 import { useSession } from "next-auth/react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { ReadingAnswer } from "@/components/reading-answer";
+import { splitReadingAnswer } from "@/lib/reading-answer";
 import { spreadPositions } from "@/lib/spread-lab-questions";
 import styles from "./ask-oracle.module.css";
 
@@ -49,6 +49,7 @@ export function AskOracle({ deck, startingCredits, showLab }: {
   const active = useRef<AbortController | null>(null);
   useEffect(() => () => active.current?.abort(), []);
   const busy = phase === "revealing" || phase === "reading";
+  const completed = result ? splitReadingAnswer(result.text) : null;
 
   useEffect(() => {
     if (phase !== "reading" || answer) return;
@@ -89,7 +90,7 @@ export function AskOracle({ deck, startingCredits, showLab }: {
         method: "POST",
         headers: { "Content-Type": "application/json", Accept: "application/x-ndjson" },
         signal: controller.signal,
-        body: JSON.stringify({ requestId: current.requestId, question: current.question, cardIds: current.cards.map(({id}) => id) }),
+        body: JSON.stringify({ requestId: current.requestId, question: current.question, cardIds: current.cards.map(({ id }) => id) }),
       });
       if (!response.ok) {
         const payload = await response.json().catch(() => null);
@@ -126,69 +127,95 @@ export function AskOracle({ deck, startingCredits, showLab }: {
 
   return (
     <>
-      <header className="space-y-2 text-center">
-        <h1 className="text-3xl font-semibold">Задать вопрос</h1>
-        <p className="text-muted-foreground">Откроются три карты. Оракул ответит на вопрос и объяснит, что каждая из них меняет в раскладе.</p>
-        <p className="text-sm text-muted-foreground">1 кредит за готовый расклад · Осталось: {credits}</p>
+      <header className={styles.hero}>
+        <h1 className="text-3xl font-semibold sm:text-4xl">Задать вопрос</h1>
+        <p>Три карты, три позиции и один ответ на твой вопрос.</p>
       </header>
-      <Card glow>
-      <form className="space-y-4" onSubmit={submit}>
-        <label className="block">
-          <span className="mb-1 block">Твой вопрос</span>
-          <textarea className="w-full rounded-lg border border-primary/40 bg-background/70 p-3 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30" rows={3}
-            value={question} onChange={(event) => setQuestion(event.target.value)} maxLength={500}
-            placeholder="Например: чему стоит уделить внимание на этой неделе?" disabled={busy} required />
-        </label>
-        {credits > 0 ? (
-          <Button type="submit" icon={<Sparkles />} disabled={busy || question.trim().length < 3}>
-            Отправить вопрос
-          </Button>
-        ) : <Link className="text-primary underline" href="/billing">Пополнить кредиты</Link>}
+
+      <form className={`${styles.panel} ${styles.form}`} onSubmit={submit}>
+        <label htmlFor="oracle-question" className="font-medium">Твой вопрос</label>
+        <textarea id="oracle-question" className={styles.input} rows={3}
+          value={question} onChange={(event) => setQuestion(event.target.value)} maxLength={500}
+          placeholder="Например: чему стоит уделить внимание на этой неделе?" readOnly={busy} required />
+        <div className={styles.formFooter}>
+          {credits > 0 ? (
+            <button type="submit" className={styles.action} disabled={busy || question.trim().length < 3 || deck.length < 3}>
+              <Sparkles aria-hidden="true" size={18} />
+              Открыть три карты
+            </button>
+          ) : <Link className={styles.link} href="/billing">Пополнить кредиты</Link>}
+          <p className={styles.meta}>1 кредит за готовый расклад · Осталось: {credits}</p>
+        </div>
       </form>
-      </Card>
+
       {draw && (
-        <section ref={section} key={draw.requestId} aria-label="Три карты" className="space-y-4">
-          <ol className="grid grid-cols-3 gap-3 text-center sm:gap-6">
+        <section ref={section} key={draw.requestId} aria-labelledby="oracle-spread-title" className={`${styles.panel} ${styles.reading}`}>
+          <div>
+            <h2 id="oracle-spread-title" className="text-xl font-semibold">Твой расклад</h2>
+            <p className={styles.readingQuestion}>{draw.question}</p>
+          </div>
+          <ol className={styles.cards} aria-label="Три карты">
             {draw.cards.map((card, index) => (
-              <li key={card.id} className="min-w-0">
-                <div className={styles.slot}>
+              <li key={card.id}>
+                <div className={styles.slot} aria-hidden="true">
                   <div className={`${styles.flip} ${index < revealed ? styles.flipped : ""}`}>
-                    <div className={styles.back} aria-hidden="true">✦</div>
-                    <div className={styles.face} aria-hidden={index >= finishedFlips}>
-                      <Image src={card.imageUrl} alt={card.name.ru} fill sizes="(max-width: 640px) 28vw, 150px" loading="eager" />
+                    <div className={styles.back}>✦</div>
+                    <div className={styles.face}>
+                      <Image src={card.imageUrl} alt="" fill sizes="(max-width: 480px) 26vw, 132px" loading="eager" />
                     </div>
                   </div>
                 </div>
-                <span className="mt-2 block text-xs text-muted-foreground sm:text-sm">{spreadPositions[index]}</span>
-                <span className="block min-h-8 text-xs font-medium sm:text-base">{index < finishedFlips ? card.name.ru : null}</span>
+                <span className={styles.position}>{spreadPositions[index]}</span>
+                <span className={styles.cardName}>{index < finishedFlips ? card.name.ru : null}</span>
               </li>
             ))}
           </ol>
-          {busy && !answer && (
-            <p role="status" className="flex min-h-11 items-center justify-center gap-2 text-primary">
-              <Sparkles aria-hidden="true" className="size-4 motion-safe:animate-pulse" />
-              {phase === "revealing" ? "Открываю карты…" : messages[messageIndex]}
-            </p>
+
+          <div className={styles.response}>
+            <h3 className={styles.responseTitle}>Короткий ответ</h3>
+            <span className="sr-only" role="status">
+              {phase === "revealing" ? "Открываю карты." : phase === "reading"
+                ? (answer ? "Ответ появляется." : "Читаю расклад.")
+                : phase === "done" ? "Расклад готов." : ""}
+            </span>
+            {busy && !answer && (
+              <p className={styles.status} aria-hidden="true">
+                {phase === "revealing" ? "Открываю карты…" : messages[messageIndex]}
+              </p>
+            )}
+            {phase === "reading" && answer && (
+              <p className="whitespace-pre-wrap leading-relaxed">
+                {answer}<span aria-hidden="true" className={styles.cursor} />
+              </p>
+            )}
+            {error && (
+              <div>
+                <p role="alert" className="text-red-300">{error}</p>
+                <button type="button" className={styles.link} onClick={() => void generate(draw, false)}>Повторить этот расклад</button>
+              </div>
+            )}
+            {completed && (
+              <div className="prose prose-invert max-w-none prose-p:my-0">
+                <ReactMarkdown remarkPlugins={[remarkGfm]}>{completed.answer || completed.details}</ReactMarkdown>
+              </div>
+            )}
+            {completed?.answer && completed.details && (
+              <details open className={styles.details}>
+                <summary>Что говорят карты</summary>
+                <div className="prose prose-invert mt-3 max-w-none">
+                  <ReactMarkdown remarkPlugins={[remarkGfm]}>{completed.details}</ReactMarkdown>
+                </div>
+              </details>
+            )}
+          </div>
+          {result && (
+            <Link className={`${styles.link} justify-self-start`} href={`/readings/${result.id}`}>
+              Открыть сохранённый расклад <ArrowUpRight aria-hidden="true" size={16} />
+            </Link>
           )}
-          {phase === "reading" && answer && (
-            <Card className="space-y-2">
-              <h2 className="text-sm font-semibold">Короткий ответ</h2>
-              <p className="whitespace-pre-wrap">{answer}<span aria-hidden="true" className="ml-1 inline-block h-4 w-0.5 align-middle bg-primary motion-safe:animate-pulse" /></p>
-              <span role="status" className="sr-only">Ответ появляется</span>
-            </Card>
-          )}
-          {error && <div>
-            <p role="alert" className="text-red-300">{error}</p>
-            <button type="button" className="mt-2 text-primary underline" onClick={() => void generate(draw, false)}>Повторить этот расклад</button>
-          </div>}
-          {result && <Card className="space-y-4">
-            <ReadingAnswer text={result.text} locale="ru" expandDetails />
-            <Link className="text-primary underline" href={`/readings/${result.id}`}>Открыть сохранённый расклад</Link>
-            <span className="sr-only" role="status">Расклад готов.</span>
-          </Card>}
         </section>
       )}
-      {showLab && <Link href="/spread-lab" className="inline-block text-sm text-primary underline">Сравнение тестовых раскладов</Link>}
+      {showLab && <Link href="/spread-lab" className={`${styles.link} justify-self-start text-sm`}>Сравнение тестовых раскладов</Link>}
     </>
   );
 }
