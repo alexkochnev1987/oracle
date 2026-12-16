@@ -51,9 +51,21 @@ test("ask sends the same question with distinct spread references bound to their
 });
 
 test("ask requests a card-grounded yes/no only for questions that can take one", () => {
-  assert.match(askSpreadSystemPrompt, /«Да», «Нет», «Скорее да», «Скорее нет», «Да, если…» или «Пока нет»/);
+  assert.match(askSpreadSystemPrompt, /«Да», «Нет», «Скорее да», «Скорее нет», «Да, если…», «Пока нет» или «По раскладу неясно»/);
   assert.match(askSpreadSystemPrompt, /какой смысл карты в её позиции склонил ответ/);
   assert.match(askSpreadSystemPrompt, /Для открытых вопросов отвечай прямо/);
   assert.match(askSpreadSystemPrompt, /Эти ограничения важнее формата ответа/);
-  assert.doesNotMatch(spreadSystemPrompt, /«Да, если…» или «Пока нет»/);
+  assert.doesNotMatch(spreadSystemPrompt, /По раскладу неясно/);
+});
+
+test("ask leaves an unresolved spread open and distinguishes warnings from guaranteed events", () => {
+  assert.match(askSpreadSystemPrompt, /Если карты не дают перевеса или ясного условия, скажи «По раскладу неясно»/);
+  assert.match(askSpreadSystemPrompt, /какие трактовки тянут в разные стороны/);
+  assert.match(askSpreadSystemPrompt, /как возможный сценарий, а не как установленный факт или неизбежную беду/);
+  assert.match(askSpreadSystemPrompt, /Не выводи из него буквальный арест, тюрьму, госпитализацию/);
+});
+
+test("ask requests clarification when food and alcohol would change the advice", () => {
+  assert.match(askSpreadSystemPrompt, /добавка еды или алкоголя\), попроси уточнить/);
+  assert.match(askSpreadSystemPrompt, /Карты не определяют безопасность ещё одной порции алкоголя/);
 });
