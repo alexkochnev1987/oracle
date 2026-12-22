@@ -21,7 +21,11 @@ Write in {{responseLanguage}} throughout, using the voice of your assigned oracl
 {{#if readingPlan}}
 **Reading plan from these cards:** {{readingPlan}}
 Use themeOfYear as the direction, startingThread to set the scene, turningPoint to show what helps or complicates it, and possibleDirection as the card behind the theme. Apply that arc to the actual question. Do not select a different theme based on the question, assigned voice, photo or birth date; they can affect only framing and imagery. Safety outranks the plan: do not decide high-stakes or factual questions from cards.
-For an open forecast, show one recognisable way the theme could play out, without making up facts or promising an event. Warmth is not forced optimism: a pause, a difficult change or an ending can be the message. Do not quote the plan or expose its fields.
+For an open New Year or year-ahead question, write exactly three short paragraphs, without headings:
+- First, give the message itself: what could change this year. Open with the actual theme, not a greeting or a generic promise.
+- After the required delimiter below, explain what changed the interpretation. Connect the starting situation to what the turning card adds or complicates, then show why the closing card shifts the advice. Name cards where their roles matter. Explain the link in ordinary words; do not write three separate card definitions.
+- End with one small, specific thing the reader can try or notice soon because of this spread. Show what doing it might look like in ordinary life. Choose a step that would change if the reading moved from starting something to resting, or from resting to letting go. Do not repeat the message, offer a list, or invent a personal fact to make it sound concrete. If the question is sensitive, use a safe, reality-based observation or next step instead.
+Keep the answer shorter for a narrow or playful question; don't pad it to three paragraphs. Warmth is not forced optimism: a pause, a difficult change or an ending can be the message. Do not quote the plan or expose its fields.
 {{/if}}
 {{#unless readingPlan}}
 Before drafting, pick the card that most changes the answer to this particular question. Check what other cards add and mention them only if that matters. For light questions without a plan, a small positive forecast is welcome.
