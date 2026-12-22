@@ -1,6 +1,7 @@
+import { getCardDirection, type CardDirection } from "./card-directions";
 import type { TarotCard } from "./tarot-cards";
 
-type Signal = keyof typeof directions;
+type Signal = CardDirection;
 
 const directions = {
   begin: "попробовать новое небольшим обратимым шагом",
@@ -16,31 +17,7 @@ const directions = {
   strain: "не усиливать конфликт или нагрузку тем же способом",
   complete: "довести начатое до целостного завершения",
   reflect: "отойти от шума и понять, чего хочешь на самом деле",
-} as const;
-
-// Editorial directions indexed by the same card numbers as tarot-card-context.
-// These are symbolic choices for this app, not universal yes/no labels.
-const major = [
-  "begin", "move", "reflect", "build", "hold", "build", "connect", "move",
-  "adjust", "reflect", "adjust", "clarify", "pause", "release", "adjust",
-  "strain", "release", "begin", "clarify", "enjoy", "clarify", "complete",
-] as const satisfies readonly Signal[];
-
-const minor = {
-  cups: ["begin", "connect", "connect", "reflect", "release", "connect", "clarify", "release", "enjoy", "connect", "begin", "connect", "connect", "adjust"],
-  pentacles: ["build", "adjust", "build", "hold", "strain", "connect", "pause", "build", "hold", "hold", "build", "build", "build", "hold"],
-  swords: ["clarify", "clarify", "strain", "pause", "strain", "release", "clarify", "clarify", "strain", "release", "clarify", "move", "hold", "clarify"],
-  wands: ["begin", "clarify", "move", "enjoy", "strain", "enjoy", "hold", "move", "adjust", "strain", "begin", "move", "move", "move"],
-} as const satisfies Record<NonNullable<TarotCard["suit"]>, readonly Signal[]>;
-
-function signalFor(card: TarotCard): Signal {
-  const number = card.number;
-  const signal = number === undefined ? undefined : card.arcana === "major"
-    ? major[number]
-    : card.suit ? minor[card.suit][number - 1] : undefined;
-  if (!signal) throw new Error("Missing editorial direction for " + card.id);
-  return signal;
-}
+} as const satisfies Record<CardDirection, string>;
 
 const forward = new Set<Signal>(["begin", "move", "connect", "build", "enjoy"]);
 const caution = new Set<Signal>(["clarify", "strain", "hold", "pause", "reflect"]);
@@ -54,9 +31,9 @@ export function buildAskReadingPlan(cards: readonly TarotCard[]) {
     throw new Error("Expected three distinct cards");
   }
 
-  const present = signalFor(presentCard);
-  const hidden = signalFor(hiddenCard);
-  const outcome = signalFor(outcomeCard);
+  const present = getCardDirection(presentCard);
+  const hidden = getCardDirection(hiddenCard);
+  const outcome = getCardDirection(outcomeCard);
   const mode = forward.has(outcome) && (caution.has(hidden) || caution.has(present)) ? "conditional"
     : outcome === "adjust" ? "measured"
     : caution.has(outcome) ? "cautious"

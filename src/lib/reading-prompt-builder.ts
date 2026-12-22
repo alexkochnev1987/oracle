@@ -1,3 +1,4 @@
+import { buildNewYearReadingPlan } from "./new-year-reading-plan";
 import { formatCardContextForPrompt, type TarotCard } from "./tarot-cards";
 import { Locale } from "./i18n";
 import { loadReadingPrompt, renderPrompt } from "./oracle-prompt-loader";
@@ -33,6 +34,8 @@ export async function buildReadingPrompt(
   // Load template
   const template = await loadReadingPrompt();
 
+  const plan = params.selectedCards && buildNewYearReadingPlan(params.selectedCards, params.locale);
+
   // Prepare variables for template
   const vars = {
     question: params.question,
@@ -40,6 +43,7 @@ export async function buildReadingPrompt(
     imageAnalysis: params.imageAnalysisResult || undefined,
     selectedCards: (params.selectedCards && formatCardContextForPrompt(params.selectedCards, params.locale))
       || params.selectedCardsNames || undefined,
+    readingPlan: plan && JSON.stringify(plan),
     responseLanguage: getResponseLanguage(params.locale),
   };
 
