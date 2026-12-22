@@ -5,7 +5,7 @@ import { TarotReaderId } from "./tarot-readers";
 import { getTarotReader } from "./get-tarot-reader";
 import { type Locale } from "./i18n";
 import { buildReadingPrompt } from "./reading-prompt-builder";
-import { askSpreadSystemPrompt, buildAskSpreadInput, buildSpreadInput, spreadReadingSchema, spreadSystemPrompt } from "./spread-reading";
+import { askSpreadReadingSchema, askSpreadSystemPrompt, buildAskSpreadInput, buildSpreadInput, spreadReadingSchema, spreadSystemPrompt } from "./spread-reading";
 import { loadImageAnalysisPromptTemplate } from "./oracle-prompt-loader";
 
 // Lazy initialization of OpenAI client to avoid errors during build
@@ -284,14 +284,14 @@ export async function* createTarotReadingStream({
 }
 
 export async function createSpreadReading(question: string, cards: readonly TarotCard[], signal?: AbortSignal) {
-  return requestSpreadReading(spreadSystemPrompt, buildSpreadInput(question, cards), signal);
+  return requestSpreadReading(spreadSystemPrompt, buildSpreadInput(question, cards), spreadReadingSchema.parse, signal);
 }
 
 export async function createAskReading(question: string, cards: readonly TarotCard[], signal?: AbortSignal) {
-  return requestSpreadReading(askSpreadSystemPrompt, buildAskSpreadInput(question, cards), signal);
+  return requestSpreadReading(askSpreadSystemPrompt, buildAskSpreadInput(question, cards), askSpreadReadingSchema.parse, signal);
 }
 
-async function requestSpreadReading(prompt: string, input: string, signal?: AbortSignal) {
+async function requestSpreadReading<T>(prompt: string, input: string, parse: (value: unknown) => T, signal?: AbortSignal) {
   const response = await getOpenAIClient().chat.completions.create({
     ...readingModelOptions(),
     response_format: { type: "json_object" },
@@ -305,7 +305,7 @@ async function requestSpreadReading(prompt: string, input: string, signal?: Abor
   if (result?.finish_reason !== "stop" || !content) {
     throw new Error("Spread generation did not finish");
   }
-  return spreadReadingSchema.parse(JSON.parse(content));
+  return parse(JSON.parse(content));
 }
 
 /** Preview the direct answer as the provider emits it; validate the complete
@@ -344,5 +344,5 @@ export async function createAskReadingStream(
   if (!stopped || signal?.aborted) throw new Error("Spread stream did not finish");
   // JSON mode does not enforce key order. Valid reordered output still returns
   // as a complete reading; only the early preview requires grounding first.
-  return spreadReadingSchema.parse(JSON.parse(json));
+  return askSpreadReadingSchema.parse(JSON.parse(json));
 }

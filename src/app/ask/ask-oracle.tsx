@@ -3,8 +3,10 @@
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowUpRight, Sparkles } from "lucide-react";
+import { flushSync } from "react-dom";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
+import { readAfterAskReveal } from "@/lib/ask-reveal-gate";
 import { readReadingStream } from "@/lib/reading-stream";
 import { useSession } from "next-auth/react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
@@ -46,10 +48,12 @@ export function AskOracle({ deck, startingCredits, showLab }: {
   const [answer, setAnswer] = useState("");
   const [messageIndex, setMessageIndex] = useState(0);
   const section = useRef<HTMLElement>(null);
+  const flips = useRef<(HTMLDivElement | null)[]>([]);
   const active = useRef<AbortController | null>(null);
   useEffect(() => () => active.current?.abort(), []);
   const busy = phase === "revealing" || phase === "reading";
-  const completed = result ? splitReadingAnswer(result.text) : null;
+  const lastCardOpen = !!draw && finishedFlips === draw.cards.length;
+  const completed = result && lastCardOpen ? splitReadingAnswer(result.text) : null;
 
   useEffect(() => {
     if (phase !== "reading" || answer) return;
@@ -67,37 +71,46 @@ export function AskOracle({ deck, startingCredits, showLab }: {
     setMessageIndex(0);
     const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
     try {
-      if (animate) {
-        setDraw(current);
-        setRevealed(0);
-        setFinishedFlips(0);
-        setPhase("revealing");
-        await wait(reduced ? 0 : 240);
-        if (controller.signal.aborted) return;
-        section.current?.scrollIntoView?.({ block: "nearest", behavior: reduced ? "auto" : "smooth" });
-        for (let count = 1; count <= current.cards.length; count++) {
-          setRevealed(count);
-          if (!reduced) await wait(flipMs + 30);
-          if (controller.signal.aborted) return;
-          setFinishedFlips(count);
-          if (!reduced && count < current.cards.length) await wait(pauseMs);
-          if (controller.signal.aborted) return;
+      const event = await readAfterAskReveal(async (onDelta) => {
+        const response = await fetch("/api/ask", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Accept: "application/x-ndjson" },
+          signal: controller.signal,
+          body: JSON.stringify({ requestId: current.requestId, question: current.question, cardIds: current.cards.map(({ id }) => id) }),
+        });
+        if (!response.ok) {
+          const payload = await response.json().catch(() => null);
+          throw new Error(payload?.error || "Запрос не удался.");
         }
-      }
-      if (controller.signal.aborted) return;
-      setPhase("reading");
-      const response = await fetch("/api/ask", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", Accept: "application/x-ndjson" },
-        signal: controller.signal,
-        body: JSON.stringify({ requestId: current.requestId, question: current.question, cardIds: current.cards.map(({ id }) => id) }),
-      });
-      if (!response.ok) {
-        const payload = await response.json().catch(() => null);
-        throw new Error(payload?.error || "Запрос не удался.");
-      }
-      if (!response.body) throw new Error("Поток ответа недоступен.");
-      const event = await readReadingStream(response.body, (text) => setAnswer((prior) => prior + text));
+        if (!response.body) throw new Error("Поток ответа недоступен.");
+        return readReadingStream(response.body, onDelta);
+      }, async () => {
+        if (animate) {
+          setDraw(current);
+          setRevealed(0);
+          setFinishedFlips(0);
+          setPhase("revealing");
+          await wait(reduced ? 0 : 240);
+          controller.signal.throwIfAborted();
+          section.current?.scrollIntoView?.({ block: "nearest", behavior: reduced ? "auto" : "smooth" });
+          for (let count = 1; count <= current.cards.length; count++) {
+            // Commit the class before asking the browser for the actual CSS transition.
+            flushSync(() => setRevealed(count));
+            if (!reduced) {
+              const animations = flips.current[count - 1]?.getAnimations?.();
+              await Promise.all([
+                wait(flipMs + 30),
+                ...((animations ?? []).map((animation) => animation.finished.catch(() => undefined))),
+              ]);
+            }
+            controller.signal.throwIfAborted();
+            setFinishedFlips(count);
+            if (!reduced && count < current.cards.length) await wait(pauseMs);
+            controller.signal.throwIfAborted();
+          }
+        }
+        setPhase("reading");
+      }, (text) => setAnswer((prior) => prior + text), controller.signal);
       if (event.type === "error") {
         throw new Error(event.code === "insufficient_credits"
           ? "Не хватает кредитов. Для расклада нужен 1 кредит."
@@ -110,6 +123,7 @@ export function AskOracle({ deck, startingCredits, showLab }: {
       void update().catch(() => undefined);
     } catch (reason) {
       if (controller.signal.aborted) return;
+      controller.abort();
       setAnswer("");
       setError(reason instanceof Error ? reason.message : "Запрос не удался.");
       setPhase("error");
@@ -158,7 +172,8 @@ export function AskOracle({ deck, startingCredits, showLab }: {
             {draw.cards.map((card, index) => (
               <li key={card.id}>
                 <div className={styles.slot} aria-hidden="true">
-                  <div className={`${styles.flip} ${index < revealed ? styles.flipped : ""}`}>
+                  <div ref={(node) => { flips.current[index] = node; }}
+                    className={`${styles.flip} ${index < revealed ? styles.flipped : ""}`}>
                     <div className={styles.back}>✦</div>
                     <div className={styles.face}>
                       <Image src={card.imageUrl} alt="" fill sizes="(max-width: 480px) 26vw, 132px" loading="eager" />
@@ -183,7 +198,7 @@ export function AskOracle({ deck, startingCredits, showLab }: {
                 {phase === "revealing" ? "Открываю карты…" : messages[messageIndex]}
               </p>
             )}
-            {phase === "reading" && answer && (
+            {lastCardOpen && phase === "reading" && answer && (
               <p className="whitespace-pre-wrap leading-relaxed">
                 {answer}<span aria-hidden="true" className={styles.cursor} />
               </p>
