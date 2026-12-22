@@ -76,10 +76,7 @@ export function Lab({ spreads }: { spreads: Spread[] }) {
                 {busy === id ? "Читаю расклад…" : result ? "Повторить" : "Получить ответ"}
               </button>
               {result?.error && <p role="alert" className="text-red-300">{result.error}</p>}
-              {result?.reading && <div className="space-y-3">
-                <p className="font-semibold">{result.reading.answer}</p>
-                <ol className="space-y-2">{result.reading.cards.map((detail, index) => <li key={index}><strong>{cards[index].name}:</strong> {detail}</li>)}</ol>
-              </div>}
+              {result?.reading && <p className="leading-relaxed">{result.reading.answer}</p>}
             </article>
           );
         })}

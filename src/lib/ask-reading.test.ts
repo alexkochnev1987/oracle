@@ -1,9 +1,8 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import test from "node:test";
-import { askInput, askReadingId, formatAskReading, resolveAskCards } from "./ask-reading";
-import { splitReadingAnswer } from "./reading-answer";
-import { askSpreadSystemPrompt, buildAskSpreadInput } from "./spread-reading";
+import { askInput, askReadingId, resolveAskCards } from "./ask-reading";
+import { askSpreadReadingSchema, askSpreadSystemPrompt, buildAskSpreadInput } from "./spread-reading";
 import { resolveLabCards } from "./spread-lab-fixtures";
 import { spreadPositions } from "./spread-lab-questions";
 
@@ -23,16 +22,10 @@ test("retries reuse the saved reading id, scoped to the signed-in user", () => {
   assert.notEqual(askReadingId("user-a", requestId), askReadingId("user-a", randomUUID()));
 });
 
-test("the saved answer preserves the same card order without a redundant synthesis section", () => {
-  const cards = resolveAskCards(["major-3", "major-1", "major-2"])!;
-  const rendered = splitReadingAnswer(formatAskReading({
-    answer: "Начни с небольшого шага.",
-    cards: ["Первая трактовка", "Вторая трактовка", "Третья трактовка"],
-  }, cards));
-  assert.equal(rendered.answer, "Начни с небольшого шага.");
-  const positions = cards.map(({ name }) => rendered.details.indexOf(name.ru));
-  assert.ok(positions[0] >= 0 && positions[0] < positions[1] && positions[1] < positions[2]);
-  assert.doesNotMatch(rendered.details, /Почему такой вывод/);
+test("ask accepts one narrative and rejects a separate card breakdown", () => {
+  const reading = { answer: "Скорее да, если ты готов к переменам." };
+  assert.deepEqual(askSpreadReadingSchema.parse(reading), reading);
+  assert.equal(askSpreadReadingSchema.safeParse({ ...reading, cards: ["одна", "две", "три"] }).success, false);
 });
 
 test("ask sends the same question with distinct spread references bound to their drawn positions", () => {
@@ -46,5 +39,5 @@ test("ask sends the same question with distinct spread references bound to their
     cards.forEach((card, index) => assert.equal(input.spread[index].card, card.name.ru));
   }
   assert.notEqual(buildAskSpreadInput(question, move), buildAskSpreadInput(question, pause));
-  assert.match(askSpreadSystemPrompt, /\{"cards":.*"answer":/);
+  assert.match(askSpreadSystemPrompt, /\{"answer":/);
 });
