@@ -1,5 +1,5 @@
 import { Prisma } from "@prisma/client";
-import { askInput, askReadingId, formatAskReading, resolveAskCards } from "@/lib/ask-reading";
+import { askInput, askReadingId, resolveAskCards } from "@/lib/ask-reading";
 import { auth } from "@/lib/auth";
 import { InsufficientReadingCredits } from "@/lib/complete-reading";
 import { createAskReading, createAskReadingStream } from "@/lib/openai";
@@ -66,7 +66,7 @@ export async function POST(request: Request) {
         : await createAskReading(question, cards, signal);
       if (signal.aborted) throw new Error("Reading canceled");
       try {
-        return await saveReading(formatAskReading(reading, cards));
+        return await saveReading(reading.answer);
       } catch (error) {
         if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
           const winner = await existing();

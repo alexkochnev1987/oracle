@@ -187,7 +187,7 @@ export function AskOracle({ deck, startingCredits, showLab }: {
           </ol>
 
           <div className={styles.response}>
-            <h3 className={styles.responseTitle}>Короткий ответ</h3>
+            <h3 className={styles.responseTitle}>Ответ</h3>
             <span className="sr-only" role="status">
               {phase === "revealing" ? "Открываю карты." : phase === "reading"
                 ? (answer ? "Ответ появляется." : "Читаю расклад.")
@@ -209,11 +209,13 @@ export function AskOracle({ deck, startingCredits, showLab }: {
                 <button type="button" className={styles.link} onClick={() => void generate(draw, false)}>Повторить этот расклад</button>
               </div>
             )}
-            {completed && (
+            {completed && (completed.answer ? (
               <div className="prose prose-invert max-w-none prose-p:my-0">
-                <ReactMarkdown remarkPlugins={[remarkGfm]}>{completed.answer || completed.details}</ReactMarkdown>
+                <ReactMarkdown remarkPlugins={[remarkGfm]}>{completed.answer}</ReactMarkdown>
               </div>
-            )}
+            ) : (
+              <p className="whitespace-pre-wrap leading-relaxed">{completed.details}</p>
+            ))}
             {completed?.answer && completed.details && (
               <details open className={styles.details}>
                 <summary>Что говорят карты</summary>
