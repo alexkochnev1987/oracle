@@ -1,7 +1,7 @@
 import { auth } from "@/lib/auth";
 import { isSpreadLabOwner } from "@/lib/spread-lab-access";
 import { resolveLabCards } from "@/lib/spread-lab-fixtures";
-import { createSpreadReading } from "@/lib/openai";
+import { createAskReading } from "@/lib/openai";
 import { z } from "zod";
 
 export const maxDuration = 60;
@@ -20,7 +20,7 @@ export async function POST(request: Request) {
   const cards = resolveLabCards(parsed.data.spreadId);
   if (!cards) return Response.json({ error: "Неизвестный расклад." }, { status: 400 });
   try {
-    return Response.json(await createSpreadReading(parsed.data.question, cards), {
+    return Response.json(await createAskReading(parsed.data.question, cards), {
       headers: { "Cache-Control": "no-store" },
     });
   } catch {

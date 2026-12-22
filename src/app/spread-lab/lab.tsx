@@ -3,10 +3,10 @@
 import Image from "next/image";
 import { useState } from "react";
 import { labQuestions, spreadPositions } from "@/lib/spread-lab-questions";
-import type { SpreadReading } from "@/lib/spread-reading";
+import type { AskSpreadReading } from "@/lib/spread-reading";
 
 type Spread = { id: string; name: string; cards: { name: string; imageUrl?: string }[] };
-type Result = { question: string; reading?: SpreadReading; error?: string };
+type Result = { question: string; reading?: AskSpreadReading; error?: string };
 
 export function Lab({ spreads }: { spreads: Spread[] }) {
   const [question, setQuestion] = useState<string>(labQuestions[0]);
@@ -79,7 +79,6 @@ export function Lab({ spreads }: { spreads: Spread[] }) {
               {result?.reading && <div className="space-y-3">
                 <p className="font-semibold">{result.reading.answer}</p>
                 <ol className="space-y-2">{result.reading.cards.map((detail, index) => <li key={index}><strong>{cards[index].name}:</strong> {detail}</li>)}</ol>
-                <p><strong>Почему такой вывод:</strong> {result.reading.synthesis}</p>
               </div>}
             </article>
           );

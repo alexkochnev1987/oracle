@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { z } from "zod";
 import { getCardById } from "./tarot-cards";
 import { spreadPositions } from "./spread-lab-questions";
-import type { SpreadReading } from "./spread-reading";
+import type { AskSpreadReading } from "./spread-reading";
 import type { TarotCard } from "./tarot-cards";
 
 const cardId = z.string().min(1).max(40);
@@ -21,11 +21,10 @@ export function askReadingId(userId: string, requestId: string) {
   return "ask_" + createHash("sha256").update(JSON.stringify([userId, requestId])).digest("hex");
 }
 
-export function formatAskReading(reading: SpreadReading, cards: readonly TarotCard[]) {
+export function formatAskReading(reading: AskSpreadReading, cards: readonly TarotCard[]) {
   return [
     reading.answer,
     "<!-- oracle:details -->",
     ...reading.cards.map((detail, index) => `**${spreadPositions[index]} · ${cards[index].name.ru}**\n\n${detail}`),
-    `**Почему такой вывод**\n\n${reading.synthesis}`,
   ].join("\n\n");
 }
