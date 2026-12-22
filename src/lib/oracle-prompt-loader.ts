@@ -8,6 +8,7 @@ export interface OraclePromptVars {
   birthDate?: string;
   imageAnalysis?: string;
   selectedCards?: string;
+  readingPlan?: string;
 }
 
 export async function loadImageAnalysisPromptTemplate(): Promise<string> {
